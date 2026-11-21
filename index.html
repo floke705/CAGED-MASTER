@@ -255,6 +255,48 @@
         .diatonic-num { font-size: 1.0em; color: #bdc3c7; margin-bottom: 8px; font-weight: bold; }
         .diatonic-chord { font-size: 1.3em; font-weight: 900; color: #f1c40f; }
 
+        .tuning-panel {
+            max-width: 1700px; margin: 0 auto 22px; padding: 18px;
+            box-sizing: border-box; background: #222; border: 1px solid #555;
+            border-radius: 8px; text-align: left;
+        }
+        .tuning-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .tuning-title { color: #f39c12; font-weight: bold; }
+        .tuning-panel select {
+            background: #161616; color: #fff; border: 1px solid #666;
+            border-radius: 5px; padding: 10px; font: inherit; max-width: 100%;
+        }
+        #tuning-preset { flex: 1; min-width: 190px; }
+        .tuning-panel button { margin: 0; }
+        .tuning-panel select:focus-visible, .tuning-panel button:focus-visible {
+            outline: 2px solid #f39c12; outline-offset: 3px;
+        }
+        #tuning-summary { color: #f1c40f; margin: 14px 0; line-height: 1.5; }
+        .tuning-strings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+        .tuning-string { display: flex; flex-direction: column; gap: 8px; background: #2b2b2b; padding: 12px; border-radius: 6px; }
+        .tuning-string label { color: #ccc; font-size: 0.9em; }
+        .tuning-frequency { color: #aaa; font-size: 0.85em; }
+        .tuning-help, #tuning-form-note { color: #bdc3c7; font-size: 0.9em; line-height: 1.6; margin: 12px 0 0; }
+        #tuning-form-note.altered-tuning { color: #f1c40f; }
+        @media (max-width: 1150px) {
+            .top-header { grid-template-columns: 1fr 1fr; }
+            .right-panel { grid-column: 1 / -1; align-items: center; }
+            .option-row { justify-content: center; flex-wrap: wrap; gap: 5px; }
+        }
+        @media (max-width: 650px) {
+            body { padding: 12px; }
+            .top-header { grid-template-columns: minmax(0, 1fr); }
+            .left-panel { justify-self: center; }
+            .tuning-strings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .tuning-string { padding: 9px; }
+            .tuning-panel { padding: 12px; }
+            .tuning-panel select { padding: 8px 3px; font-size: 0.9em; }
+            .bottom-panel { flex-direction: column; }
+            .bottom-card { width: 100%; box-sizing: border-box; padding: 14px; }
+            .diatonic-wrapper { gap: 4px; }
+            .diatonic-chord { font-size: 1em; }
+        }
+
     </style>
 </head>
 <body>
@@ -350,6 +392,18 @@
         </div>
     </div>
 
+    <section class="tuning-panel" aria-label="기타 튜닝 설정">
+        <div class="tuning-toolbar">
+            <label class="tuning-title" for="tuning-preset">TUNING · 기타 튜닝</label>
+            <select id="tuning-preset" aria-describedby="tuning-help"></select>
+            <button type="button" class="opt-btn" id="tuning-reset">표준 튜닝으로 초기화</button>
+        </div>
+        <p id="tuning-summary" aria-live="polite" aria-atomic="true"></p>
+        <div id="tuning-strings" class="tuning-strings"></div>
+        <p id="tuning-help" class="tuning-help">6번줄(굵은 줄) → 1번줄(얇은 줄) 순서입니다. 줄별로 음을 직접 바꿀 수 있습니다. 숫자는 옥타브이며, 기준음은 A4 = 440 Hz입니다.</p>
+        <p id="tuning-form-note" role="status"></p>
+    </section>
+
     <div class="table-wrapper">
         <table id="fretboard"></table>
     </div>
@@ -366,12 +420,42 @@
     </div>
 
     <script>
+        // 모든 튜닝 계산은 실제 음높이(MIDI 번호)를 기준으로 합니다. 배열은 1번줄 → 6번줄 순서입니다.
+        const standardOpenStringMidi = [64, 59, 55, 50, 45, 40];
+        const tuningPresets = [
+            { id: 'standard', name: 'Standard E · 표준', group: '표준 / 다운 튜닝', midi: [64, 59, 55, 50, 45, 40] },
+            { id: 'half-down', name: 'E♭ Standard · 하프다운', group: '표준 / 다운 튜닝', midi: [63, 58, 54, 49, 44, 39], flats: true },
+            { id: 'd-standard', name: 'D Standard · 온음 다운', group: '표준 / 다운 튜닝', midi: [62, 57, 53, 48, 43, 38] },
+            { id: 'c-sharp-standard', name: 'C# Standard · 1½음 다운', group: '표준 / 다운 튜닝', midi: [61, 56, 52, 47, 42, 37] },
+            { id: 'c-standard', name: 'C Standard · 2음 다운', group: '표준 / 다운 튜닝', midi: [60, 55, 51, 46, 41, 36], flats: true },
+            { id: 'b-standard', name: 'B Standard · 2½음 다운', group: '표준 / 다운 튜닝', midi: [59, 54, 50, 45, 40, 35] },
+            { id: 'drop-d', name: 'Drop D', group: '드롭 튜닝', midi: [64, 59, 55, 50, 45, 38] },
+            { id: 'drop-c-sharp', name: 'Drop C# / Drop D♭', group: '드롭 튜닝', midi: [63, 58, 54, 49, 44, 37], flats: true },
+            { id: 'drop-c', name: 'Drop C', group: '드롭 튜닝', midi: [62, 57, 53, 48, 43, 36] },
+            { id: 'drop-b', name: 'Drop B', group: '드롭 튜닝', midi: [61, 56, 52, 47, 42, 35] },
+            { id: 'drop-a', name: 'Drop A', group: '드롭 튜닝', midi: [59, 54, 50, 45, 40, 33] },
+            { id: 'dadgad', name: 'DADGAD', group: '오픈 / 변칙 튜닝', midi: [62, 57, 55, 50, 45, 38] },
+            { id: 'open-d', name: 'Open D', group: '오픈 / 변칙 튜닝', midi: [62, 57, 54, 50, 45, 38] },
+            { id: 'open-g', name: 'Open G', group: '오픈 / 변칙 튜닝', midi: [62, 59, 55, 50, 43, 38] }
+        ];
+        const tuningStorageKey = 'caged-master-tuning-v1';
+        let openStringMidi = [...standardOpenStringMidi];
+        let selectedTuningId = 'standard';
+        let tuningPrefersFlats = false;
+        let referenceNoteTimer = null;
+
+        function midiToFrequency(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+        function supportsCagedForms() {
+            const offset = openStringMidi[0] - standardOpenStringMidi[0];
+            return openStringMidi.every((note, s) => note - standardOpenStringMidi[s] === offset);
+        }
+
         // --- Web Audio API 사운드 엔진 ---
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const activeOscillators = {};
 
-        // 개방현(0프렛) 주파수 (1번줄 E4 ~ 6번줄 E2)
-        const openStringFreqs = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41];
+        let openStringFreqs = openStringMidi.map(midiToFrequency);
 
         function makeDistortionCurve(amount) {
             let k = typeof amount === 'number' ? amount : 50,
@@ -399,6 +483,7 @@
 
         function playGuitarNote(stringIdx, fret) {
             if (audioCtx.state === 'suspended') audioCtx.resume();
+            stopGuitarNote(stringIdx, fret);
             
             let baseFreq = openStringFreqs[stringIdx];
             let freq = baseFreq * Math.pow(2, fret / 12);
@@ -448,6 +533,20 @@
         // --- 마우스 드래그 상호작용 (벤딩, 슬라이드, 비브라토) ---
         let activeDrag = null;
 
+        function stopAllGuitarNotes() {
+            clearTimeout(referenceNoteTimer);
+            referenceNoteTimer = null;
+            Object.keys(activeOscillators).forEach(key => {
+                const [stringIdx, fret] = key.split('-').map(Number);
+                stopGuitarNote(stringIdx, fret);
+            });
+            activeDrag = null;
+        }
+        window.addEventListener('blur', stopAllGuitarNotes);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopAllGuitarNotes();
+        });
+
         window.addEventListener('mousemove', function(e) {
             if(!activeDrag) return;
 
@@ -486,16 +585,14 @@
         // -----------------------------
 
         const chromaticScale = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-        const openStrings = ["E", "B", "G", "D", "A", "E"];
-        
-        const stringsNotes = [];
-        for (let i = 0; i < 6; i++) {
-            let stringArray = []; 
-            let startIndex = chromaticScale.indexOf(openStrings[i]);
-            for (let fret = 0; fret <= 24; fret++) { 
-                stringArray.push(chromaticScale[(startIndex + fret) % 12]);
-            }
-            stringsNotes.push(stringArray);
+        let openStrings = [];
+        let stringsNotes = [];
+
+        function rebuildTuningNotes() {
+            openStringFreqs = openStringMidi.map(midiToFrequency);
+            openStrings = openStringMidi.map(midi => chromaticScale[midi % 12]);
+            stringsNotes = openStringMidi.map(midi =>
+                Array.from({ length: 25 }, (_, fret) => chromaticScale[(midi + fret) % 12]));
         }
 
         const octaveColorArray = [
@@ -691,13 +788,155 @@
         const chromaticScaleFlats = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
         const chordIntervalSemitones = { "1": 0, "♭3": 3, "3": 4, "5": 7, "♭7": 10, "7": 11 };
 
+        function formatTuningNote(midi, includeOctave = true) {
+            const names = tuningPrefersFlats ? chromaticScaleFlats : chromaticScale;
+            return names[midi % 12].replace('b', '♭') + (includeOctave ? Math.floor(midi / 12) - 1 : '');
+        }
+
+        function validTuningMidi(midi) {
+            return Array.isArray(midi) && midi.length === 6 &&
+                midi.every(note => Number.isInteger(note) && note >= 24 && note <= 71);
+        }
+
+        function matchingTuningPreset(midi) {
+            return tuningPresets.find(preset => preset.midi.every((note, s) => note === midi[s]));
+        }
+
+        function restoreTuning() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(tuningStorageKey));
+                if (!saved || !validTuningMidi(saved.midi)) return;
+                openStringMidi = [...saved.midi];
+                const preset = matchingTuningPreset(openStringMidi);
+                selectedTuningId = preset ? preset.id : 'custom';
+                tuningPrefersFlats = preset ? !!preset.flats : saved.flats === true;
+            } catch (_) { /* 저장 기능이 제한된 브라우저에서도 기본 튜닝으로 작동합니다. */ }
+        }
+
+        function updateTuningControls() {
+            document.getElementById('tuning-preset').value = selectedTuningId;
+            for (let s = 0; s < 6; s++) {
+                document.getElementById(`tuning-string-${s}`).value = String(openStringMidi[s]);
+                document.getElementById(`tuning-frequency-${s}`).textContent = `${openStringFreqs[s].toFixed(2)} Hz`;
+                document.getElementById(`tuning-play-${s}`).setAttribute('aria-label', `${s + 1}번줄 ${formatTuningNote(openStringMidi[s])} 기준음 듣기`);
+            }
+            const preset = tuningPresets.find(item => item.id === selectedTuningId);
+            const tuningName = preset ? preset.name : '직접 설정';
+            const notes = [...openStringMidi].reverse().map(midi => formatTuningNote(midi, false));
+            document.getElementById('tuning-summary').textContent = `${tuningName} · 6 → 1번줄: ${notes.join(' – ')}`;
+            const formNote = document.getElementById('tuning-form-note');
+            const compatible = supportsCagedForms();
+            formNote.classList.toggle('altered-tuning', !compatible);
+            formNote.textContent = compatible
+                ? '표준 튜닝의 줄 간 음정이 유지되어 CAGED 폼을 사용할 수 있습니다. ROOT와 지판 음이름은 실제로 나는 음 기준입니다.'
+                : '줄 간 음정이 표준 튜닝과 달라 CAGED 운지 폼·폼 배경은 사용할 수 없습니다. 전체 지판에서 스케일 또는 코드 구성음을 확인해 주세요. 코드 구성음은 동시에 누를 운지도가 아닙니다.';
+        }
+
+        function applyTuning(midi, presetId = 'custom', preferFlats = false) {
+            if (!validTuningMidi(midi)) return;
+            stopAllGuitarNotes();
+            openStringMidi = [...midi];
+            selectedTuningId = presetId;
+            tuningPrefersFlats = preferFlats;
+            rebuildTuningNotes();
+            updateTuningControls();
+            initFretboard();
+            updateAndShow();
+            try {
+                localStorage.setItem(tuningStorageKey, JSON.stringify({ midi: openStringMidi, flats: tuningPrefersFlats }));
+            } catch (_) { /* 저장 실패가 지판 및 소리 변경을 막지 않도록 합니다. */ }
+        }
+
+        function initTuningControls() {
+            const select = document.getElementById('tuning-preset');
+            const groups = new Map();
+            tuningPresets.forEach(preset => {
+                if (!groups.has(preset.group)) {
+                    const group = document.createElement('optgroup');
+                    group.label = preset.group;
+                    groups.set(preset.group, group);
+                    select.appendChild(group);
+                }
+                const option = document.createElement('option');
+                option.value = preset.id;
+                option.textContent = preset.name;
+                groups.get(preset.group).appendChild(option);
+            });
+            const customOption = document.createElement('option');
+            customOption.value = 'custom';
+            customOption.textContent = '직접 설정 · 줄별 튜닝';
+            select.appendChild(customOption);
+            select.addEventListener('change', () => {
+                const preset = tuningPresets.find(item => item.id === select.value);
+                if (preset) applyTuning(preset.midi, preset.id, !!preset.flats);
+                else {
+                    selectedTuningId = 'custom';
+                    updateTuningControls();
+                    document.getElementById('tuning-string-5').focus();
+                }
+            });
+
+            const container = document.getElementById('tuning-strings');
+            for (let s = 5; s >= 0; s--) {
+                const card = document.createElement('div');
+                card.className = 'tuning-string';
+                const label = document.createElement('label');
+                label.htmlFor = `tuning-string-${s}`;
+                label.textContent = `${s + 1}번줄${s === 5 ? ' · 굵은 줄' : s === 0 ? ' · 얇은 줄' : ''}`;
+                const stringSelect = document.createElement('select');
+                stringSelect.id = label.htmlFor;
+                stringSelect.setAttribute('aria-describedby', `tuning-frequency-${s}`);
+                for (let midi = 24; midi <= 71; midi++) {
+                    const option = document.createElement('option');
+                    const octave = Math.floor(midi / 12) - 1;
+                    const sharp = chromaticScale[midi % 12] + octave;
+                    const flat = chromaticScaleFlats[midi % 12].replace('b', '♭') + octave;
+                    option.value = String(midi);
+                    option.textContent = sharp === flat ? sharp : `${sharp} / ${flat}`;
+                    stringSelect.appendChild(option);
+                }
+                stringSelect.addEventListener('change', () => {
+                    const midi = [...openStringMidi];
+                    midi[s] = Number(stringSelect.value);
+                    const preset = matchingTuningPreset(midi);
+                    applyTuning(midi, preset ? preset.id : 'custom', preset ? !!preset.flats : tuningPrefersFlats);
+                });
+                const frequency = document.createElement('span');
+                frequency.id = `tuning-frequency-${s}`;
+                frequency.className = 'tuning-frequency';
+                const playButton = document.createElement('button');
+                playButton.id = `tuning-play-${s}`;
+                playButton.type = 'button';
+                playButton.className = 'opt-btn';
+                playButton.textContent = '▶ 기준음';
+                playButton.addEventListener('click', () => {
+                    stopAllGuitarNotes();
+                    playGuitarNote(s, 0);
+                    activeOscillators[`${s}-0`].osc2.detune.value = 0;
+                    referenceNoteTimer = setTimeout(() => stopGuitarNote(s, 0), 900);
+                });
+                card.append(label, stringSelect, frequency, playButton);
+                container.appendChild(card);
+            }
+            document.getElementById('tuning-reset').addEventListener('click', () => {
+                applyTuning(standardOpenStringMidi, 'standard');
+            });
+            updateTuningControls();
+        }
+
         function getChordToneNotes(root, quality) {
             const intervals = chordQualityIntervals[quality] || chordQualityIntervals["Major"];
-            const preferFlats = root.includes("b") || ["F", "Bb", "Eb", "Ab", "Db", "Gb"].includes(root) || quality.includes("minor") || quality === "7";
-            const sourceScale = preferFlats ? chromaticScaleFlats : chromaticScale;
-            const rootIndex = sourceScale.indexOf(root);
-            if (rootIndex < 0) return intervals;
-            return intervals.map(interval => sourceScale[(rootIndex + chordIntervalSemitones[interval]) % 12]);
+            const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+            const rootIndex = chromaticScale.indexOf(flatToSharp[root] || root);
+            const rootLetterIndex = letters.indexOf(root[0]);
+            return intervals.map(interval => {
+                const degree = Number(interval.replace('♭', ''));
+                const letter = letters[(rootLetterIndex + degree - 1) % 7];
+                const pitch = (rootIndex + chordIntervalSemitones[interval]) % 12;
+                let alteration = (pitch - chromaticScale.indexOf(letter) + 12) % 12;
+                if (alteration > 6) alteration -= 12;
+                return letter + (alteration >= 0 ? '#'.repeat(alteration) : 'b'.repeat(-alteration));
+            });
         }
 
         // 초기 설정값 업데이트
@@ -837,9 +1076,8 @@
         }
 
         function getRelativeOctaveColor(stringIdx, fret, rootNote) {
-            const stringBaseSemitones = [24, 19, 15, 10, 5, 0];
             const rootOffsetFromE = (chromaticScale.indexOf(rootNote) - chromaticScale.indexOf("E") + 12) % 12;
-            let P = (stringBaseSemitones[stringIdx] + fret) - rootOffsetFromE;
+            let P = (openStringMidi[stringIdx] - 40 + fret) - rootOffsetFromE;
             let relativeOctave = Math.floor(P / 12);
             let colorIndex = (relativeOctave + 1) % octaveColorArray.length;
             if (colorIndex < 0) colorIndex += octaveColorArray.length;
@@ -851,7 +1089,7 @@
                 const rootStringLabel = currentForm === "E" ? "6번줄 근음" : "5번줄 근음";
                 const chordTones = getChordToneNotes(currentRoot, selectedChordQualityOpt);
                 keySigDisplayEl.innerText = `${currentRoot} ${selectedChordQualityOpt}`;
-                relativeKeyDisplayEl.innerText = `${currentForm}폼 / ${rootStringLabel}`;
+                relativeKeyDisplayEl.innerText = supportsCagedForms() ? `${currentForm}폼 / ${rootStringLabel}` : '코드 구성음 · 전체 지판';
                 notesListDisplayEl.innerText = chordTones.join(" - ");
                 return;
             }
@@ -885,6 +1123,10 @@
 
         function getMarkerText(intervalName) {
             if (selectedViewOpt === "INTERVAL") return intervalName; 
+            if (selectedTypeOpt === 'CHORD') {
+                const index = chordQualityIntervals[selectedChordQualityOpt].indexOf(intervalName);
+                return getChordToneNotes(currentRoot, selectedChordQualityOpt)[index] || intervalName;
+            }
             
             let baseType = currentScale.includes("Major") ? "Major" : "Minor";
             let spelledArray = scaleSpellings[baseType][currentRoot];
@@ -902,7 +1144,9 @@
         function updateOptionsUI() {
             const chordBtn = document.getElementById('btn-type-chord');
             const chordQualityRow = document.getElementById('row-chord-quality');
+            const compatible = supportsCagedForms();
             chordBtn.classList.remove('disabled-btn');
+            chordBtn.textContent = compatible ? '코드 폼 (Chord)' : '코드 구성음';
 
             if (chordQualityRow) {
                 chordQualityRow.style.display = selectedTypeOpt === 'CHORD' ? 'flex' : 'none';
@@ -910,7 +1154,18 @@
 
             document.querySelectorAll('.form-btn').forEach(btn => {
                 btn.classList.remove('disabled-btn');
+                btn.disabled = false;
             });
+
+            if (!compatible) {
+                selectedFormOpt = 'ALL';
+                setActiveButton('form-btn', 'ALL');
+                document.querySelectorAll('.form-btn').forEach(btn => {
+                    btn.disabled = btn.dataset.val !== 'ALL';
+                    btn.classList.toggle('disabled-btn', btn.disabled);
+                });
+                return;
+            }
 
             if (selectedTypeOpt === 'CHORD') {
                 const allowedForms = ['E', 'A'];
@@ -918,6 +1173,7 @@
                 document.querySelectorAll('.form-btn').forEach(btn => {
                     if (!allowedForms.includes(btn.dataset.val)) {
                         btn.classList.add('disabled-btn');
+                        btn.disabled = true;
                     }
                 });
 
@@ -934,7 +1190,7 @@
 
             let isMajorMinor = currentScale.includes("Major Scale") || currentScale.includes("Minor Scale");
 
-            if (selectedTypeOpt === 'CHORD' || (isMajorMinor && currentForm === 'ALL')) {
+            if (!supportsCagedForms() || selectedTypeOpt === 'CHORD' || (isMajorMinor && currentForm === 'ALL')) {
                 hlFormBtn.classList.add('disabled-btn');
                 isFormHighlighterOn = false; 
             } else {
@@ -1027,6 +1283,7 @@
         setupOptionButtons('chord-quality-btn', val => selectedChordQualityOpt = val);
 
         function initFretboard() {
+            fretboardEl.innerHTML = '';
             let headerRow = "<tr><th>줄 \\ 프렛</th>";
             for (let i = 0; i <= 24; i++) { 
                 headerRow += `<th>${i === 0 ? '0(개방)' : i}</th>`;
@@ -1034,7 +1291,7 @@
             headerRow += "</tr>";
             fretboardEl.innerHTML += headerRow;
 
-            const stringNames = ["1번 (E)", "2번 (B)", "3번 (G)", "4번 (D)", "5번 (A)", "6번 (E)"];
+            const stringNames = openStringMidi.map((midi, s) => `${s + 1}번 (${formatTuningNote(midi)})`);
             const singleMarkers = [3, 5, 7, 9, 15, 17, 19, 21]; 
             const doubleMarkers = [12, 24];
 
@@ -1052,6 +1309,7 @@
                     cell.dataset.s = s;
                     cell.dataset.f = f;
                     cell.dataset.note = stringsNotes[s][f]; 
+                    cell.title = `${s + 1}번줄 ${f}프렛 · ${formatTuningNote(openStringMidi[s] + f)} · ${midiToFrequency(openStringMidi[s] + f).toFixed(2)} Hz`;
                     
                     let stringLine = document.createElement("div");
                     stringLine.className = "string-line";
@@ -1079,6 +1337,7 @@
 
                     cell.addEventListener("mousedown", function(e) {
                         if(e.button !== 0) return; 
+                        stopAllGuitarNotes();
                         
                         activeDrag = {
                             startX: e.clientX,
@@ -1145,6 +1404,14 @@
             let activeShapes = isPentatonic ? pentatonicShapes : diatonicShapes;
 
             if (selectedTypeOpt === "CHORD") {
+                if (!supportsCagedForms()) {
+                    for (let s = 0; s < 6; s++) {
+                        for (let f = 0; f <= 24; f++) {
+                            if (getChordIntervalAt(s, f)) requiredCells.push(`${s}-${f}`);
+                        }
+                    }
+                    return;
+                }
                 let chordData = movableChordShapes[currentForm]?.[selectedChordQualityOpt];
                 if (!chordData) return;
 
@@ -1227,7 +1494,7 @@
         }
 
         function applyFormHighlighter() {
-            if (!isFormHighlighterOn || selectedTypeOpt === 'CHORD') return;
+            if (!supportsCagedForms() || !isFormHighlighterOn || selectedTypeOpt === 'CHORD') return;
             
             let isMajorMinor = currentScale.includes("Major Scale") || currentScale.includes("Minor Scale");
             let isPentatonic = currentScale.includes("Pentatonic");
@@ -1360,11 +1627,7 @@
                         if (isMatch) {
                             noteMarker.dataset.interval = intervalName;
 
-                            if (selectedTypeOpt === "CHORD") {
-                                noteMarker.innerText = selectedViewOpt === "INTERVAL" ? intervalName : clickedNote;
-                            } else {
-                                noteMarker.innerText = getMarkerText(intervalName);
-                            }
+                            noteMarker.innerText = getMarkerText(intervalName);
 
                             if (isPentatonic && selectedTypeOpt !== "CHORD") {
                                 noteMarker.classList.add("all-mode-marker"); 
@@ -1381,6 +1644,12 @@
             }
         }
 
+        function getChordIntervalAt(stringIdx, fret) {
+            const rootIndex = chromaticScale.indexOf(flatToSharp[currentRoot] || currentRoot);
+            const diff = (openStringMidi[stringIdx] + fret - rootIndex + 120) % 12;
+            return chordQualityIntervals[selectedChordQualityOpt].find(interval => chordIntervalSemitones[interval] === diff);
+        }
+
         function drawAllFormsAnswersOnBoard() {
             let isPentatonic = currentScale.includes("Pentatonic");
             let rootForFretboard = flatToSharp[currentRoot] || currentRoot;
@@ -1392,10 +1661,12 @@
                     let noteIndex = chromaticScale.indexOf(clickedNote);
                     let diff = (noteIndex - rootIndex + 12) % 12;
                     
-                    if (scaleIntervals[currentScale].hasOwnProperty(diff)) {
+                    const intervalName = selectedTypeOpt === 'CHORD'
+                        ? getChordIntervalAt(s, f)
+                        : scaleIntervals[currentScale][diff];
+                    if (intervalName) {
                         let cell = document.querySelector(`td[data-s='${s}'][data-f='${f}']`);
                         let noteMarker = cell.querySelector(".note-marker");
-                        let intervalName = scaleIntervals[currentScale][diff] || clickedNote;
 
                         // 선택된 음정 검증
                         let isMatch = selectedDegreeOpt === "ALL" || intervalName.includes(selectedDegreeOpt);
@@ -1404,7 +1675,7 @@
                             noteMarker.dataset.interval = intervalName;
                             noteMarker.innerText = getMarkerText(intervalName);
                             
-                            if (isPentatonic) {
+                            if (isPentatonic && selectedTypeOpt !== 'CHORD') {
                                 noteMarker.classList.add("all-mode-marker"); 
                             } else {
                                 noteMarker.classList.add("correct-marker"); 
@@ -1419,7 +1690,7 @@
         }
 
         function drawConnectionLines() {
-            if (currentForm !== "ALL") return;
+            if (currentForm !== "ALL" || selectedTypeOpt === 'CHORD') return;
 
             let isMajorPenta = currentScale === "Major Pentatonic";
             let isMinorPenta = currentScale === "Minor Pentatonic";
@@ -1529,7 +1800,9 @@
 
             if(selectedTypeOpt === "CHORD") {
                 let rootStringLabel = currentForm === "E" ? "6번줄 근음" : "5번줄 근음";
-                targetNoteEl.innerText = `${currentRoot} ${selectedChordQualityOpt} - ${currentForm}폼 (${rootStringLabel})`;
+                targetNoteEl.innerText = supportsCagedForms()
+                    ? `${currentRoot} ${selectedChordQualityOpt} - ${currentForm}폼 (${rootStringLabel})`
+                    : `${currentRoot} ${selectedChordQualityOpt} - 전체 코드 구성음`;
             } else {
                 targetNoteEl.innerText = currentForm === "ALL" ? `${currentRoot} ${currentScale}` : `${currentForm}폼의 ${currentRoot} ${currentScale}`;
             }
@@ -1540,7 +1813,7 @@
             applyOctaveHighlighter(); 
             applyFormHighlighter();   
 
-            if (currentForm === "ALL" && selectedTypeOpt !== "CHORD") {
+            if (currentForm === "ALL") {
                 drawAllFormsAnswersOnBoard();
                 drawConnectionLines(); 
             } else {
@@ -1550,6 +1823,9 @@
             updateBottomPanels(); 
         }
 
+        restoreTuning();
+        rebuildTuningNotes();
+        initTuningControls();
         initFretboard(); 
         updateOptionsUI();
         updateAndShow(); 
