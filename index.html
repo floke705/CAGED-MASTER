@@ -485,8 +485,7 @@
             if (audioCtx.state === 'suspended') audioCtx.resume();
             stopGuitarNote(stringIdx, fret);
             
-            let baseFreq = openStringFreqs[stringIdx];
-            let freq = baseFreq * Math.pow(2, fret / 12);
+            const freq = midiToFrequency(openStringMidi[stringIdx] + fret);
             
             let osc1 = audioCtx.createOscillator();
             let osc2 = audioCtx.createOscillator();
@@ -547,16 +546,18 @@
             if (document.hidden) stopAllGuitarNotes();
         });
 
+        function fretAtClientX(fretCells, clientX) {
+            for (const cell of fretCells) {
+                if (clientX < cell.getBoundingClientRect().right) return Number(cell.dataset.f);
+            }
+            return Number(fretCells[fretCells.length - 1].dataset.f);
+        }
+
         window.addEventListener('mousemove', function(e) {
             if(!activeDrag) return;
 
-            let deltaX = e.clientX - activeDrag.startX;
-            let deltaY = Math.abs(activeDrag.startY - e.clientY); 
-
-            let fretOffset = Math.round(deltaX / 65);
-            let newFret = activeDrag.startFret + fretOffset;
-            if(newFret < 0) newFret = 0;
-            if(newFret > 24) newFret = 24;
+            const newFret = fretAtClientX(activeDrag.fretCells, e.clientX);
+            const deltaY = Math.abs(activeDrag.startY - e.clientY);
 
             let bendCents = (deltaY / 50) * 100;
             if(bendCents > 300) bendCents = 300; 
@@ -566,7 +567,7 @@
                 let now = audioCtx.currentTime;
                 let { osc1, osc2 } = activeOscillators[key];
                 
-                let baseFreq = openStringFreqs[activeDrag.stringIdx] * Math.pow(2, newFret / 12);
+                const baseFreq = midiToFrequency(openStringMidi[activeDrag.stringIdx] + newFret);
                 osc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
                 osc2.frequency.setTargetAtTime(baseFreq, now, 0.05);
 
@@ -788,9 +789,9 @@
         const chromaticScaleFlats = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
         const chordIntervalSemitones = { "1": 0, "♭3": 3, "3": 4, "5": 7, "♭7": 10, "7": 11 };
 
-        function formatTuningNote(midi, includeOctave = true) {
+        function formatTuningNote(midi) {
             const names = tuningPrefersFlats ? chromaticScaleFlats : chromaticScale;
-            return names[midi % 12].replace('b', '♭') + (includeOctave ? Math.floor(midi / 12) - 1 : '');
+            return names[midi % 12].replace('b', '♭') + (Math.floor(midi / 12) - 1);
         }
 
         function validTuningMidi(midi) {
@@ -822,7 +823,7 @@
             }
             const preset = tuningPresets.find(item => item.id === selectedTuningId);
             const tuningName = preset ? preset.name : '직접 설정';
-            const notes = [...openStringMidi].reverse().map(midi => formatTuningNote(midi, false));
+            const notes = [...openStringMidi].reverse().map(formatTuningNote);
             document.getElementById('tuning-summary').textContent = `${tuningName} · 6 → 1번줄: ${notes.join(' – ')}`;
             const formNote = document.getElementById('tuning-form-note');
             const compatible = supportsCagedForms();
@@ -1340,7 +1341,7 @@
                         stopAllGuitarNotes();
                         
                         activeDrag = {
-                            startX: e.clientX,
+                            fretCells: row.querySelectorAll('td[data-f]'),
                             startY: e.clientY,
                             stringIdx: s,
                             startFret: f
@@ -1396,6 +1397,22 @@
             return normalize[combined] || combined;
         }
 
+        function forEachVisibleFormCell(shape, anchor, rootPitchClass, visit) {
+            const openPitchClass = openStringMidi[anchor.s] % 12;
+            const rootFret = (rootPitchClass - openPitchClass + 12) % 12;
+            const formStart = rootFret - anchor.off;
+
+            // 폼의 각 칸을 12프렛마다 반복하면 기준 근음이 지판 밖에 있어도 보이는 칸은 포함됩니다.
+            shape.frets.forEach(([minOffset, maxOffset], stringIdx) => {
+                for (let offset = minOffset; offset <= maxOffset; offset++) {
+                    const firstFret = (formStart + offset + 12) % 12;
+                    for (let fret = firstFret; fret < stringsNotes[stringIdx].length; fret += 12) {
+                        visit(stringIdx, fret, fret - offset);
+                    }
+                }
+            });
+        }
+
         function calculateTargetCells() {
             requiredCells = [];
             let isPentatonic = currentScale.includes("Pentatonic");
@@ -1433,8 +1450,8 @@
                 return;
             }
 
+            const rootIndex = chromaticScale.indexOf(rootForFretboard);
             if (currentForm === "ALL") {
-                let rootIndex = chromaticScale.indexOf(rootForFretboard);
                 for (let s = 0; s < 6; s++) {
                     for (let f = 0; f <= 24; f++) {
                         let clickedNote = stringsNotes[s][f];
@@ -1451,30 +1468,10 @@
             let shapeId = formToPentaShapeMap[baseType][currentForm];
             let shape = activeShapes[shapeId];
             let anchorConfig = pentaRootOffsets[baseType][currentForm];
-            let anchorStringNotes = stringsNotes[anchorConfig.s];
-
-            let rootFrets = [];
-            for(let f = 0; f <= 24; f++) {
-                if (anchorStringNotes[f] === rootForFretboard) {
-                    rootFrets.push(f - anchorConfig.off); 
-                }
-            }
-
-            rootFrets.forEach(leftmost => {
-                for (let s = 0; s < 6; s++) {
-                    let pFrets = shape.frets[s];
-                    let minF = leftmost + pFrets[0];
-                    let maxF = leftmost + pFrets[1];
-                    for (let f = minF; f <= maxF; f++) {
-                        if (f >= 0 && f <= 24) {
-                            let note = stringsNotes[s][f];
-                            let diff = (chromaticScale.indexOf(note) - chromaticScale.indexOf(rootForFretboard) + 12) % 12;
-                            if (scaleIntervals[currentScale].hasOwnProperty(diff)) {
-                                let id = `${s}-${f}`;
-                                if(!requiredCells.includes(id)) requiredCells.push(id);
-                            }
-                        }
-                    }
+            forEachVisibleFormCell(shape, anchorConfig, rootIndex, (s, f) => {
+                const diff = (openStringMidi[s] + f - rootIndex) % 12;
+                if (scaleIntervals[currentScale].hasOwnProperty(diff)) {
+                    requiredCells.push(`${s}-${f}`);
                 }
             });
         }
@@ -1502,7 +1499,7 @@
             if (isMajorMinor && currentForm === 'ALL') return; 
 
             let baseType = currentScale.includes("Major") ? "Major" : "Minor";
-            let rootForFretboard = flatToSharp[currentRoot] || currentRoot;
+            const rootIndex = chromaticScale.indexOf(flatToSharp[currentRoot] || currentRoot);
             let formsToDraw = currentForm === "ALL" ? ["C", "A", "G", "E", "D"] : [currentForm];
             let activeShapes = isPentatonic ? pentatonicShapes : diatonicShapes;
 
@@ -1513,26 +1510,8 @@
                 let color = shapeColors[shapeId];
                 let shape = activeShapes[shapeId];
                 let anchorConfig = pentaRootOffsets[baseType][form];
-                let anchorStringNotes = stringsNotes[anchorConfig.s];
-
-                let rootFrets = [];
-                for(let f = 0; f <= 24; f++) {
-                    if (anchorStringNotes[f] === rootForFretboard) {
-                        rootFrets.push(f - anchorConfig.off);
-                    }
-                }
-
-                rootFrets.forEach(leftmost => {
-                    for (let s = 0; s < 6; s++) {
-                        let pFrets = shape.frets[s];
-                        let minF = leftmost + pFrets[0];
-                        let maxF = leftmost + pFrets[1];
-                        for (let f = minF; f <= maxF; f++) {
-                            if (f >= 0 && f <= 24) {
-                                cellColors[s][f].push({ color: color, left: leftmost });
-                            }
-                        }
-                    }
+                forEachVisibleFormCell(shape, anchorConfig, rootIndex, (s, f, leftmost) => {
+                    cellColors[s][f].push({ color, left: leftmost });
                 });
             });
 
