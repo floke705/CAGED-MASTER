@@ -131,20 +131,16 @@
         .correct-marker, .all-mode-marker { display: block !important; background-color: #2ecc71; }
         .correct-marker.root-marker, .all-mode-marker.root-marker { background-color: #f1c40f !important; }
 
-        /* 경계는 독립된 선으로 그려 지판, 줄, 음표의 크기와 색을 유지합니다. */
-        #fretboard td.octave-right::before, #fretboard td.octave-bottom::after {
-            content: ""; position: absolute; pointer-events: none; z-index: 2;
-            border-color: #ffbc53; border-style: solid; border-width: 0;
+        #octave-legend {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+            gap: 6px clamp(12px, 2vw, 32px); margin: -19px auto 14px; color: #d4d6db;
+            font-variant-numeric: tabular-nums; font-size: .83rem;
         }
-        #fretboard td.octave-right::before {
-            top: -1px; bottom: -1px; right: -3px; border-right-width: 2px;
+        #octave-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        #octave-legend span::before {
+            content: ""; width: 15px; height: 12px; background: var(--band-color);
+            border: 1px solid #ffffff3d; border-radius: 3px;
         }
-        #fretboard td.octave-bottom::after {
-            left: -2px; right: -2px; bottom: -1px; border-bottom-width: 2px;
-        }
-        #fretboard td[data-f="0"].octave-right::before { right: -4px; }
-        #fretboard td[data-f="0"].octave-bottom::after { left: 0; right: -3px; }
-        #fretboard td[data-f="1"].octave-bottom::after { left: -3px; }
         #fretboard .fret-marker { z-index: 3; }
 
         .connection-line {
@@ -447,6 +443,91 @@
             .circle-panel { padding: 12px 7px 20px; }
         }
 
+        /* 사운드 */
+        #sound-options { --accent: #ffbc56; --rail: #4b4d50; }
+        #sound-options button { margin: 0; min-height: 36px; }
+        .sound-toolbar {
+            display: grid; align-items: center; gap: 6px;
+            grid-template-columns: auto 36px minmax(0, 1fr) 36px auto;
+        }
+        .sound-toolbar label { color: var(--accent); font-weight: 700; font-size: .95rem; margin-right: 5px; }
+        #sound-prev, #sound-next { font-size: 1.55rem; padding: 0 0 3px; line-height: 1; }
+        #sound-preset {
+            width: 100%; min-width: 0; font: inherit; font-size: .95rem; font-weight: 600;
+            border-radius: 5px; border: 1px solid #656565; height: 38px;
+            color: #fff; background: #161616; padding: 0 8px;
+        }
+        #sound-reset { padding: 6px 10px; font-size: .84rem; }
+        #sound-preview, #sound-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #sound-preview { margin: 13px 0 15px; gap: 8px; }
+        #sound-preview button {
+            display: flex; justify-content: center; align-items: center; gap: 7px;
+            background: #2e2e2e; border-color: #525252; color: #c5cacf; min-height: 42px;
+            padding: 6px 3px; font-size: .87rem; touch-action: manipulation; -webkit-touch-callout: none;
+        }
+        #sound-preview button::before {
+            content: ""; width: 0; height: 0; border: 5px solid transparent;
+            border-right: none; border-left: 8px solid var(--accent);
+        }
+        #sound-preview strong { font-size: 1rem; color: #fff; }
+        #sound-preview button:is(:hover, .is-playing) {
+            background: #443725; border-color: var(--accent); color: #ffcb7f;
+        }
+        #sound-preview button.is-playing { box-shadow: inset 0 0 0 1px var(--accent); }
+        #sound-sliders { gap: 0 22px; }
+        .sound-param {
+            display: grid; grid-template-columns: 1fr auto; align-items: center;
+            color: #e6e7e9; font-weight: 600; font-size: .88rem; gap: 3px; min-width: 0;
+            padding: 11px 0 8px; border-top: 1px solid #414141;
+        }
+        .sound-param output { font-size: .83rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+        .sound-param:first-child {
+            grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) 45px;
+            padding: 10px 13px; margin-bottom: 6px; background: #303030;
+            border: none; border-radius: 6px; gap: 12px;
+        }
+        .sound-param:first-child output { text-align: right; }
+        .sound-param:not(:first-child) input { grid-column: 1 / -1; grid-row: 2; }
+        .sound-param:not(:first-child) output { grid-column: 2; grid-row: 1; }
+        .sound-param:nth-child(-n+4) { border: none; }
+        .sound-param input {
+            display: block; width: 100%; min-width: 0; cursor: pointer; height: 26px;
+            appearance: none; -webkit-appearance: none; margin: 0; padding: 0;
+            background: linear-gradient(to right, var(--accent) var(--value), var(--rail) var(--value)) center / 100% 4px no-repeat;
+        }
+        .sound-param input::-webkit-slider-thumb {
+            appearance: none; -webkit-appearance: none; border: 2px solid #232323; background: #ffd28b;
+            width: 16px; height: 16px; border-radius: 50%;
+        }
+        .sound-param input::-moz-range-track { background: transparent; }
+        .sound-param input::-moz-range-thumb {
+            width: 12px; height: 12px; border-radius: 50%; background: #ffd28b; border: 2px solid #232323;
+        }
+        .sound-param input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+        #sound-status { font-size: .8rem; line-height: 1.5; color: #b6c0c6; margin: 6px 0 0; }
+        @media (max-width: 520px) {
+            .settings-heading [role="tablist"] { gap: 4px; }
+            .settings-heading [role="tab"] { padding-inline: 5px; white-space: nowrap; }
+            .sound-toolbar { grid-template-columns: 32px minmax(0, 1fr) 32px auto; gap: 4px; }
+            .sound-toolbar label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+            #sound-preset { padding: 0 3px; font-size: .85rem; }
+            #sound-reset { padding: 5px; font-size: .76rem; }
+            #sound-preview { gap: 5px; margin: 10px 0; }
+            #sound-preview button { gap: 4px; font-size: .78rem; }
+            #sound-preview strong { font-size: .86rem; }
+            #sound-sliders { gap: 0 13px; }
+            .sound-param, .sound-param output { font-size: .78rem; }
+            .sound-param { padding: 9px 0 6px; }
+            .sound-param input { height: 32px; }
+        }
+        @media (max-width: 400px) {
+            #sound-preview button::before { display: none; }
+            #sound-sliders { gap: 0 10px; }
+            .sound-param:not(:first-child) { grid-template-columns: 1fr; text-align: center; gap: 1px; }
+            .sound-param:not(:first-child) output { grid-row: 2; grid-column: 1; }
+            .sound-param:not(:first-child) input { grid-row: 3; }
+            .sound-param:first-child { padding: 6px 9px; gap: 8px; }
+        }
     </style>
 </head>
 <body>
@@ -465,6 +546,7 @@
                     <div role="tablist" aria-label="설정 항목">
                         <button id="board-tab" role="tab" aria-controls="board-options" aria-selected="true">지판 설정</button>
                         <button id="tuning-tab" role="tab" aria-controls="tuning-options" aria-selected="false" tabindex="-1">기타 튜닝</button>
+                        <button id="sound-tab" role="tab" aria-controls="sound-options" aria-selected="false" tabindex="-1">사운드</button>
                     </div>
                     <button class="opt-btn" id="close-settings" type="button" aria-label="설정 닫기">×</button>
                 </div>
@@ -544,6 +626,22 @@
                     <p id="tuning-help" class="tuning-help">6번줄(굵은 줄) → 1번줄(얇은 줄) 순서입니다. 줄별로 음을 직접 바꿀 수 있습니다. 숫자는 옥타브이며, 기준음은 A4 = 440 Hz입니다.</p>
                     <p id="tuning-form-note" role="status"></p>
                 </div>
+                <div id="sound-options" role="tabpanel" aria-labelledby="sound-tab" hidden>
+                    <div class="sound-toolbar">
+                        <label for="sound-preset">음색</label>
+                        <button type="button" class="opt-btn" id="sound-prev" aria-label="이전 음색" title="이전 음색">‹</button>
+                        <select id="sound-preset"></select>
+                        <button type="button" class="opt-btn" id="sound-next" aria-label="다음 음색" title="다음 음색">›</button>
+                        <button type="button" class="opt-btn" id="sound-reset" title="선택한 음색의 조절값만 초기화합니다">음색 초기화</button>
+                    </div>
+                    <div id="sound-preview" role="group" aria-label="현재 조로 미리 듣기">
+                        <button type="button" class="opt-btn" data-count="1">단음 <strong></strong></button>
+                        <button type="button" class="opt-btn" data-count="3">3화음 <strong></strong></button>
+                        <button type="button" class="opt-btn" data-count="4">4화음 <strong></strong></button>
+                    </div>
+                    <div id="sound-sliders"></div>
+                    <p id="sound-status" role="status">전체 음량은 공통이며, 나머지 설정은 음색별로 이 브라우저에 저장됩니다.</p>
+                </div>
             </section>
         </div>
     </header>
@@ -568,6 +666,8 @@
     <div class="table-wrapper">
         <table id="fretboard"></table>
     </div>
+
+    <div id="octave-legend" role="group" aria-label="옥타브별 음역" hidden></div>
 
     <div class="bottom-panel">
         <section class="bottom-card circle-panel" aria-labelledby="circle-title">
@@ -634,54 +734,300 @@
 
         let openStringFreqs = openStringMidi.map(midiToFrequency);
 
-        function makeDistortionCurve(amount) {
-            let k = typeof amount === 'number' ? amount : 50,
-                n_samples = 44100,
-                curve = new Float32Array(n_samples),
-                deg = Math.PI / 180,
-                i = 0, x;
-            for ( ; i < n_samples; ++i ) {
-                x = i * 2 / n_samples - 1;
-                curve[i] = ( 3 + k ) * x * 20 * deg / ( Math.PI + k * Math.abs(x) );
-            }
-            return curve;
+        const MIN_PLAY_SECONDS = 1;
+        const soundStorageKey = 'caged-master-sound-v1';
+        const soundParams = {
+            volume:  ['전체 음량', 0, 100, '%', '모든 음색에 적용되는 음량'],
+            bass:    ['저음', -12, 12, ' dB', '저음역의 크기'],
+            mid:     ['중음', -12, 12, ' dB', '중음역의 크기'],
+            treble:  ['고음', -12, 12, ' dB', '고음역의 크기'],
+            attack:  ['어택', 1, 200, ' ms', '소리가 시작해 최대 크기에 도달하는 시간'],
+            sustain: ['서스테인', 0, 100, '%', '누르고 있는 동안 남는 소리의 크기'],
+            drive:   ['드라이브', 0, 100, '%', '소리가 거칠게 일그러지는 정도'],
+            chorus:  ['코러스', 0, 100, '%', '음높이가 살짝 다른 소리를 겹쳐 주는 정도'],
+            delay:   ['딜레이', 0, 100, '%', '짧게 반복되는 메아리의 크기'],
+            reverb:  ['리버브', 0, 100, '%', '공간에 퍼지는 잔향의 크기']
+        };
+
+        // 배음의 상대 세기, 발음 직후의 질감, 시간에 따른 감쇠를 악기별로 구성합니다.
+        // partials는 [기본 주파수의 배수, 세기, 감쇠 시정수(초)]이며 0이면 계속 유지합니다.
+        const soundPresets = [
+            { id: 'clean', group: '일렉 기타', name: '클린 일렉 기타',
+              body: [70, 36, 65, 49, 6, 5, 20, 4, 12, 7, 2, 4, 2, 2, 6], edge: 'pick', decay: .36,
+              partials: [[2.004, .10, .33]], defaults: { attack: 4, sustain: 42, reverb: 12 } },
+            { id: 'jazz', group: '일렉 기타', name: '재즈 할로우 바디',
+              body: [100, 48, 24, 3, 8, 2, 3], edge: 'finger', decay: .29,
+              defaults: { bass: 3, mid: 1, treble: -4, attack: 8, sustain: 36, reverb: 9 } },
+            { id: 'muted', group: '일렉 기타', name: '팜 뮤트',
+              body: [85, 60, 24, 14, 8, 3], edge: 'mute', decay: .065,
+              defaults: { bass: 3, mid: 2, treble: -2, attack: 2, sustain: 9, drive: 16 } },
+            { id: 'chorused', group: '일렉 기타', name: '코러스 클린',
+              body: [86, 37, 25, 6, 19, 8, 3, 10, 1, 4], edge: 'pick', decay: .46,
+              partials: [[1.003, .16, 0]], defaults: { treble: 2, attack: 9, sustain: 52, chorus: 62, delay: 12, reverb: 26 } },
+            { id: 'crunch', group: '일렉 기타', name: '블루스 크런치',
+              body: [88, 43, 16, 29, 12, 2, 4, 2, 8], edge: 'pick', decay: .38,
+              defaults: { mid: 2, treble: -1, attack: 3, sustain: 56, drive: 39, reverb: 9 } },
+            { id: 'overdrive', group: '일렉 기타', name: '오버드라이브 기타',
+              body: [55, 42, 60, 27, 32, 17, 19, 8, 11, 15, 4, 7], edge: 'pick', decay: .52,
+              defaults: { mid: 2, treble: -3, attack: 5, sustain: 64, drive: 68, delay: 9, reverb: 12 } },
+            { id: 'highgain', group: '일렉 기타', name: '하이 게인',
+              body: [92, 7, 42, 4, 13, 3, 11, 1, 8], edge: 'mute', decay: .59,
+              defaults: { bass: 2, mid: -3, treble: -3, attack: 3, sustain: 72, drive: 94, reverb: 8 } },
+            { id: 'steel', group: '어쿠스틱 기타', name: '스틸 스트링 어쿠스틱',
+              body: [96, 34, 27, 8, 4, 2, 4, 8, 5, 4, 3, 4, 4, 3, 2, 2, 2], edge: 'steel', decay: .32,
+              partials: [[3.009, .1, .26], [6.04, .048, .16]], defaults: { treble: 3, attack: 3, sustain: 31, reverb: 14 } },
+            { id: 'nylon', group: '어쿠스틱 기타', name: '클래식 나일론',
+              body: [100, 56, 19, 6, 8, 4, 3, 2], edge: 'finger', decay: .24,
+              partials: [[1.997, .08, .21]], defaults: { bass: 2, treble: -2, attack: 7, sustain: 28, reverb: 19 } },
+            { id: 'twelve', group: '어쿠스틱 기타', name: '12현 어쿠스틱',
+              body: [94, 51, 33, 27, 5, 16, 7, 6, 5, 4, 3], edge: 'steel', decay: .41,
+              partials: [[2.008, .43, 0], [.997, .23, 0]], defaults: { attack: 5, sustain: 38, chorus: 14, reverb: 21 } },
+            { id: 'piano', group: '건반', name: '그랜드 피아노',
+              body: [96, 57, 31, 14, 7, 5, 2, 4, 1, 2], edge: 'hammer', decay: .45,
+              partials: [[1.0018, .22, 0], [2.006, .12, .51], [4.03, .11, .31]],
+              defaults: { attack: 6, sustain: 37, reverb: 21 } },
+            { id: 'ep', group: '건반', name: '일렉트릭 피아노',
+              body: [98, 24, 16, 5, 2], edge: 'tine', decay: .55, partials: [[3.49, .12, .16], [6.93, .055, .09]],
+              defaults: { attack: 7, sustain: 42, chorus: 16, reverb: 15 } },
+            { id: 'fm', group: '건반', name: '벨 피아노',
+              body: [98, 8, 19, 6], edge: 'tine', decay: .67, partials: [[3.52, .24, .39], [7.04, .12, .19]],
+              defaults: { attack: 4, sustain: 32, chorus: 24, delay: 14, reverb: 25 } },
+            { id: 'organ', group: '건반', name: '톤휠 오르간',
+              body: [84, 96, 69, 52, 4, 20, 1, 39], decay: .18, partials: [[3, .19, .075]],
+              defaults: { attack: 12, sustain: 96, drive: 11, chorus: 38, reverb: 16 } },
+            { id: 'bass', group: '베이스 · 현악기', name: '핑거 베이스',
+              body: [99, 32, 14, 4, 6, 4], edge: 'finger', decay: .23,
+              defaults: { bass: 5, mid: -1, treble: -5, attack: 4, sustain: 35 } },
+            { id: 'strings', group: '베이스 · 현악기', name: '스트링 앙상블',
+              body: [98, 63, 46, 34, 26, 20, 17, 12, 11, 8, 7, 7, 5, 5, 4, 3, 2], decay: .39,
+              partials: [[1.005, .23, 0], [.996, .25, 0], [2.008, .16, 0]],
+              defaults: { mid: -1, treble: -2, attack: 125, sustain: 87, chorus: 54, reverb: 35 } },
+            { id: 'marimba', group: '타악기 · 신스', name: '마림바',
+              body: [100, 3, 1, 4], edge: 'mallet', decay: .13, partials: [[4.01, .45, .08], [9.97, .18, .029]],
+              defaults: { attack: 2, sustain: 12, reverb: 16 } },
+            { id: 'vibes', group: '타악기 · 신스', name: '비브라폰',
+              body: [100, 2, 2, 7], edge: 'mallet', decay: .79, partials: [[3.98, .35, .34], [10.1, .09, .105]],
+              defaults: { attack: 3, sustain: 33, chorus: 32, reverb: 32 } },
+            { id: 'lead', group: '타악기 · 신스', name: '신스 리드',
+              body: [92, 2, 32, 3, 19, 1, 15, 1, 10, 1, 8, 1, 7, 1, 6], decay: .26,
+              defaults: { mid: 1, attack: 20, sustain: 74, drive: 21, delay: 33, reverb: 11 } },
+            { id: 'pad', group: '타악기 · 신스', name: '웜 패드',
+              body: [97, 37, 18, 8, 4, 5], decay: .37, partials: [[.995, .31, 0], [1.004, .28, 0], [2.006, .13, 0]],
+              defaults: { treble: -4, attack: 185, sustain: 92, chorus: 58, delay: 21, reverb: 46 } }
+        ];
+
+        const attacks = {
+            // 짧게 울리는 고차 배음과 피크·해머 소음
+            pick:   { wave: [0, 4, 7, 3, 1, 12, 18, 9, 13, 6, 4, 5, 15, 12, 7, 4, 17, 4, 7, 4, 8, 11], level: .32, decay: .053, noise: .035 },
+            steel:  { wave: [0, 2, 7, 8, 14, 7, 12, 18, 16, 10, 8, 9, 18, 10, 9, 7, 7, 7, 5, 5, 5, 6], level: .31, decay: .083, noise: .075 },
+            finger: { wave: [0, 1, 4, 7, 12, 14, 9, 7, 4, 1], level: .19, decay: .047, noise: .026 },
+            mute:   { wave: [1, 7, 12, 9, 14, 7, 6, 7, 5, 7, 8], level: .5, decay: .029, noise: .09 },
+            hammer: { wave: [1, 3, 4, 9, 15, 8, 12, 5, 8, 2, 4, 2, 1], level: .25, decay: .085, noise: .032 },
+            tine:   { wave: [0, 3, 12, 14, 9, 1, 3, 1, 1, 2], level: .22, decay: .083, noise: .01 },
+            mallet: { wave: [0, 1, 4, 6, 1, 0, 1, 1, 1, 6], level: .22, decay: .031, noise: .044 }
+        };
+
+        let soundPreset = soundPresets[0];
+        let masterVolume = 72;
+        const toneChanges = new Map();
+
+        function validParam(key, value) {
+            const [, min, max] = soundParams[key];
+            return Number.isInteger(value) && value >= min && value <= max;
         }
 
-        const distortion = audioCtx.createWaveShaper();
-        distortion.curve = makeDistortionCurve(400); 
-        distortion.oversample = '4x';
+        function restoreSound() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(soundStorageKey));
+                if (!saved) return;
+                soundPreset = soundPresets.find(p => p.id === saved.preset) || soundPresets[0];
+                if (validParam('volume', saved.volume)) masterVolume = saved.volume;
+                for (const { id } of soundPresets) {
+                    const custom = saved.changes?.[id];
+                    if (!custom) continue;
+                    const edits = {};
+                    for (const key of Object.keys(soundParams)) {
+                        if (key !== 'volume' && validParam(key, custom[key])) edits[key] = custom[key];
+                    }
+                    toneChanges.set(id, edits);
+                }
+            } catch (_) { /* 저장소를 사용할 수 없으면 기본값으로 시작합니다. */ }
+        }
 
-        const cabFilter = audioCtx.createBiquadFilter();
-        cabFilter.type = 'lowpass';
-        cabFilter.frequency.value = 3500; 
+        function saveSound() {
+            try {
+                localStorage.setItem(soundStorageKey, JSON.stringify({
+                    preset: soundPreset.id, volume: masterVolume, changes: Object.fromEntries(toneChanges)
+                }));
+            } catch (_) {
+                document.getElementById('sound-status').textContent = '브라우저에서 저장이 차단되어 현재 페이지에서만 적용됩니다.';
+            }
+        }
 
-        distortion.connect(cabFilter);
-        cabFilter.connect(audioCtx.destination);
+        function soundSettings() {
+            return { bass: 0, mid: 0, treble: 0, chorus: 0, drive: 0, reverb: 0, delay: 0,
+                ...soundPreset.defaults, ...toneChanges.get(soundPreset.id), volume: masterVolume };
+        }
 
-        const MIN_PLAY_SECONDS = 1;
-        const previewHarmonics = [1, 0.43, 0.24, 0.12, 0.07];
+        function previewNotes(count) {
+            const minor = currentScale.includes('Minor');
+            const notes = displayedChords[0].midi.slice(0, count);
+            if (count === 4 && notes.length === 3) notes.push(notes[0] + (minor ? 10 : 11));
+            return notes;
+        }
+
+        function updateSoundPreviews() {
+            const minor = currentScale.includes('Minor');
+            for (const btn of document.querySelectorAll('#sound-preview button')) {
+                const count = Number(btn.dataset.count);
+                const name = musicSpelling(currentRoot) + (count === 1 ? '' :
+                    count === 3 ? (minor ? 'm' : '') : (minor ? 'm7' : 'M7'));
+                btn.querySelector('strong').textContent = name;
+                btn.setAttribute('aria-label', (count === 1 ? '단음' : count + '화음') + ' ' + name + ' 듣기');
+            }
+        }
+
+        function initSoundControls() {
+            restoreSound();
+            const select = document.getElementById('sound-preset');
+            const panel = document.getElementById('sound-sliders');
+            let group;
+            for (const preset of soundPresets) {
+                if (group?.label !== preset.group) {
+                    group = document.createElement('optgroup');
+                    group.label = preset.group;
+                    select.append(group);
+                }
+                group.append(new Option(preset.name, preset.id));
+            }
+            function showValue(input) {
+                const [, min, max, unit] = soundParams[input.name];
+                const value = input.valueAsNumber;
+                const label = (min < 0 && value > 0 ? '+' : '') + value + unit;
+                input.style.setProperty('--value', ((value - min) / (max - min)) * 100 + '%');
+                input.setAttribute('aria-valuetext', label);
+                document.getElementById(input.id + '-value').value = label;
+            }
+            function repaint() {
+                select.value = soundPreset.id;
+                const values = soundSettings();
+                for (const input of panel.querySelectorAll('input')) {
+                    input.value = values[input.name];
+                    showValue(input);
+                }
+            }
+            for (const [key, [name, min, max, , hint]] of Object.entries(soundParams)) {
+                const field = document.createElement('div');
+                field.className = 'sound-param';
+                field.title = hint;
+                field.innerHTML = `<label for="sound-${key}">${name}</label>
+                    <input id="sound-${key}" name="${key}" type="range" min="${min}" max="${max}" step="1" aria-description="${hint}">
+                    <output id="sound-${key}-value" for="sound-${key}"></output>`;
+                panel.append(field);
+            }
+            repaint();
+            panel.addEventListener('input', event => {
+                const input = event.target;
+                if (input.type !== 'range') return;
+                const key = input.name;
+                if (key === 'volume') masterVolume = input.valueAsNumber;
+                else {
+                    const id = soundPreset.id;
+                    toneChanges.set(id, { ...toneChanges.get(id), [key]: input.valueAsNumber });
+                }
+                showValue(input);
+                if (activeSound) activeSound.adjust(soundSettings());
+                saveSound();
+            });
+
+            const preview = document.getElementById('sound-preview');
+            let lastPreview = preview.querySelector('button');
+            function listen(button, hold) {
+                lastPreview = button;
+                playPreview(previewNotes(Number(button.dataset.count)), button, hold);
+            }
+            bindSoundControl(preview, listen);
+            function choose(index) {
+                soundPreset = soundPresets[(index + soundPresets.length) % soundPresets.length];
+                repaint();
+                saveSound();
+                listen(lastPreview, null);
+            }
+            select.addEventListener('change', () => choose(select.selectedIndex));
+            document.getElementById('sound-prev').addEventListener('click', () => choose(select.selectedIndex - 1));
+            document.getElementById('sound-next').addEventListener('click', () => choose(select.selectedIndex + 1));
+            document.getElementById('sound-reset').addEventListener('click', () => {
+                toneChanges.delete(soundPreset.id);
+                choose(select.selectedIndex);
+            });
+        }
+
         let activeSound = null;
         let activeDrag = null;
+        const waveCache = new Map();
+        let pickNoise, roomImpulse;
 
-        // 짧게 누르면 시작 후 1초, 길게 누르면 손을 뗀 시점부터 소리를 줄입니다.
-        // 다른 음을 시작하거나 포커스를 잃을 때는 대기 중인 감쇠 예약도 취소합니다.
+        // 음색을 바꿔도 소리 크기가 급격히 달라지지 않도록 배음의 에너지를 맞춥니다.
+        function waveform(weights) {
+            if (waveCache.has(weights)) return waveCache.get(weights);
+            const scale = 1 / Math.hypot(...weights);
+            const real = new Float32Array(weights.length + 1);
+            const imag = new Float32Array(weights.length + 1);
+            weights.forEach((weight, i) => {
+                const phase = i * (i - 1) * .73;
+                real[i + 1] = scale * weight * Math.sin(phase);
+                imag[i + 1] = scale * weight * Math.cos(phase);
+            });
+            const wave = audioCtx.createPeriodicWave(real, imag, { disableNormalization: true });
+            waveCache.set(weights, wave);
+            return wave;
+        }
+
+        function noiseBuffer(channels, seconds, decay) {
+            const buffer = audioCtx.createBuffer(channels, Math.ceil(audioCtx.sampleRate * seconds), audioCtx.sampleRate);
+            for (let c = 0; c < channels; c++) {
+                const data = buffer.getChannelData(c);
+                for (let i = 0; i < data.length; i++) {
+                    const t = i / audioCtx.sampleRate;
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-t / decay) * Math.min(1, t * 1000);
+                }
+            }
+            return buffer;
+        }
+
+        function transferCurve(fn) {
+            return Float32Array.from({ length: 2049 }, (_, i) => fn(i / 1024 - 1));
+        }
+        // 이퀄라이저의 큰 부스트와 동시 발음의 피크를 부드럽게 제한합니다.
+        const limiter = audioCtx.createWaveShaper();
+        limiter.curve = transferCurve(x => Math.abs(x) < .55 ? x :
+            Math.sign(x) * (.55 + .4 * Math.tanh((Math.abs(x) - .55) / .4)));
+        limiter.connect(audioCtx.destination);
+
+        function gainNode(value) {
+            const gain = audioCtx.createGain();
+            gain.gain.value = value;
+            return gain;
+        }
+
         function releaseSound(interrupt = false) {
             const sound = activeSound;
             if (!sound) return;
             activeDrag = null;
             sound.hold = null;
             const now = audioCtx.currentTime;
-            const end = interrupt ? now : Math.max(now, sound.start + MIN_PLAY_SECONDS);
-            const fade = interrupt ? 0.007 : 0.026;
-            const gain = sound.output.gain;
+            // 지판은 손을 떼는 즉시 종료합니다. 다른 버튼에만 최소 재생 시간을 둡니다.
+            const end = interrupt || sound.fret ? now : Math.max(now, sound.start + MIN_PLAY_SECONDS);
+            const fade = interrupt || sound.fret ? .004 : .026;
+            const gate = sound.output.gain;
             if (interrupt) {
-                const level = gain.value;
-                gain.cancelScheduledValues(now);
-                gain.setValueAtTime(level, now);
+                const level = gate.value;
+                gate.cancelScheduledValues(now);
+                gate.setValueAtTime(level, now);
                 sound.button?.classList.remove('is-playing');
                 activeSound = null;
             }
-            gain.setTargetAtTime(0, end, fade);
+            gate.setTargetAtTime(0, end, fade);
             for (const voice of sound.voices) voice.stop(end + fade * 7);
         }
 
@@ -689,63 +1035,151 @@
             releaseSound(true);
         }
 
-        function startSound(voices, output, button, hold, start) {
-            const sound = { voices, output, button, hold, start };
+        // 드라이브를 음마다 따로 적용하여 4화음에서도 각 구성음의 음높이를 유지합니다.
+        function addInstrument(sound, midi, preset, params, mix) {
+            const freq = midiToFrequency(midi);
+            const start = sound.start;
+            const peak = start + params.attack / 1000;
+            const instrument = gainNode(.47);
+            const drive = audioCtx.createWaveShaper();
+            drive.oversample = '2x';
+            instrument.connect(drive).connect(mix);
+            sound.drives.push(drive);
+
+            function layer(wave, ratio, level, decay, sustain = 0) {
+                const voice = audioCtx.createOscillator();
+                voice.frequency.value = freq * ratio;
+                if (wave) voice.setPeriodicWave(waveform(wave));
+                const envelope = gainNode(0);
+                envelope.gain.setValueAtTime(0, start);
+                envelope.gain.linearRampToValueAtTime(level, peak);
+                if (decay) envelope.gain.setTargetAtTime(level * sustain, peak, decay);
+                voice.connect(envelope).connect(instrument);
+                sound.voices.push(voice);
+                sound.pitches.push({ voice, ratio });
+                return envelope.gain;
+            }
+
+            const sustain = .11 + .89 * params.sustain / 100;
+            const body = layer(preset.body, 1, 1, preset.decay, sustain);
+            sound.bodies.push(body);
+            if (preset.edge) {
+                const edge = attacks[preset.edge];
+                layer(edge.wave, 1, edge.level, edge.decay);
+                // 피킹 노이즈를 짧게 더합니다. 음정과 슬라이드는 위의 발진기들이 담당합니다.
+                if (!pickNoise) pickNoise = noiseBuffer(1, .06, .008);
+                const pick = audioCtx.createBufferSource();
+                pick.buffer = pickNoise;
+                pick.connect(gainNode(edge.noise)).connect(instrument);
+                pick.start(start);
+            }
+            for (const [ratio, level, decay] of preset.partials || []) {
+                layer(null, ratio, level, decay);
+            }
+        }
+
+        // 이펙트 뒤에서 음량을 제어해 지판에서 손을 뗐을 때 잔향도 함께 정리합니다.
+        function connectEffects(sound, mix, params) {
+            const filters = [['bass', 'lowshelf', 220], ['mid', 'peaking', 900], ['treble', 'highshelf', 3200]];
+            const cabinet = audioCtx.createBiquadFilter();
+            cabinet.type = 'lowpass';
+            cabinet.Q.value = -3;
+            const baseLevel = mix.gain.value;
+            let feed = mix.connect(cabinet);
+            const eq = {};
+            for (const [key, type, freq] of filters) {
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = type;
+                filter.frequency.value = freq;
+                eq[key] = filter.gain;
+                feed = feed.connect(filter);
+            }
+            const volume = gainNode(1);
+            feed.connect(volume).connect(sound.output).connect(limiter);
+
+            const chorus = gainNode(0);
+            const doubled = audioCtx.createDelay(.05);
+            doubled.delayTime.value = .016;
+            const lfo = audioCtx.createOscillator();
+            lfo.frequency.value = .82;
+            lfo.connect(gainNode(.0024)).connect(doubled.delayTime);
+            sound.voices.push(lfo);
+            feed.connect(doubled).connect(chorus).connect(volume);
+
+            const delay = gainNode(0);
+            for (const [time, level] of [[.245, .56], [.49, .29], [.735, .13]]) {
+                const tap = audioCtx.createDelay(1);
+                tap.delayTime.value = time;
+                feed.connect(tap).connect(gainNode(level)).connect(delay);
+            }
+            delay.connect(volume);
+
+            const reverb = gainNode(0);
+            const room = audioCtx.createConvolver();
+            if (!roomImpulse) roomImpulse = noiseBuffer(2, .84, .14);
+            room.buffer = roomImpulse;
+            feed.connect(room).connect(reverb).connect(volume);
+
+            let previous;
+            sound.adjust = values => {
+                const now = audioCtx.currentTime;
+                function set(param, value) {
+                    if (!previous) param.value = value;
+                    else param.setTargetAtTime(value, now, .012);
+                }
+                for (const [key] of filters) set(eq[key], values[key]);
+                // 게인을 높였을 때 고역과 체감 음량이 과도하게 커지는 것을 완화합니다.
+                set(cabinet.frequency, Math.min(audioCtx.sampleRate * .49, 21000 / (1 + values.drive * .043)));
+                set(mix.gain, baseLevel / (1 + values.drive * .006));
+                set(volume.gain, .7 * Math.pow(values.volume / 100, 1.25));
+                set(chorus.gain, values.chorus * .005);
+                set(delay.gain, values.delay * .01);
+                set(reverb.gain, values.reverb * .014);
+                if (previous?.drive !== values.drive) {
+                    const k = .0019 * values.drive ** 2;
+                    const curve = k ? transferCurve(x => .32 * Math.tanh(k * x) / Math.tanh(.32 * k)) : null;
+                    for (const drive of sound.drives) drive.curve = curve;
+                }
+                if (previous && previous.sustain !== values.sustain) {
+                    for (const body of sound.bodies) {
+                        body.cancelScheduledValues(now);
+                        body.setTargetAtTime(.11 + .89 * values.sustain / 100, now, .05);
+                    }
+                }
+                previous = values;
+            };
+            sound.adjust(params);
+        }
+
+        function startSound(midiNotes, button, hold, fret) {
+            stopAllGuitarNotes();
+            if (audioCtx.state !== 'running') audioCtx.resume();
+            const params = soundSettings();
+            const sound = {
+                start: audioCtx.currentTime, hold, fret, button, output: gainNode(1),
+                voices: [], pitches: [], drives: [], bodies: []
+            };
+            const mix = gainNode(1 / Math.sqrt(midiNotes.length));
+            for (const midi of midiNotes) addInstrument(sound, midi, soundPreset, params, mix);
+            connectEffects(sound, mix, params);
             activeSound = sound;
             button?.classList.add('is-playing');
-            voices[0].onended = () => {
-                output.disconnect();
+            sound.voices[0].onended = () => {
+                sound.output.disconnect();
                 if (activeSound !== sound) return;
                 button?.classList.remove('is-playing');
                 activeSound = null;
             };
-            for (const voice of voices) voice.start(start);
+            for (const voice of sound.voices) voice.start(sound.start);
             if (hold == null) releaseSound();
         }
 
         function playGuitarNote(stringIdx, fret, hold, referenceButton = null) {
-            stopAllGuitarNotes();
-            if (audioCtx.state !== 'running') audioCtx.resume();
-            const freq = midiToFrequency(openStringMidi[stringIdx] + fret);
-            const start = audioCtx.currentTime;
-            const osc1 = audioCtx.createOscillator();
-            const osc2 = audioCtx.createOscillator();
-            osc1.type = 'sawtooth';
-            osc2.type = 'square';
-            osc1.frequency.value = osc2.frequency.value = freq;
-            osc2.detune.value = referenceButton ? 0 : 5;
-            const output = audioCtx.createGain();
-            osc1.connect(output);
-            osc2.connect(output);
-            output.connect(distortion);
-            output.gain.setValueAtTime(0, start);
-            output.gain.linearRampToValueAtTime(0.6, start + 0.02);
-            output.gain.exponentialRampToValueAtTime(0.3, start + 0.5);
-            startSound([osc1, osc2], output, referenceButton, hold, start);
+            startSound([openStringMidi[stringIdx] + fret], referenceButton, hold, !referenceButton);
         }
 
         function playPreview(midiNotes, button, hold = null) {
-            stopAllGuitarNotes();
-            if (audioCtx.state !== 'running') audioCtx.resume();
-            const output = audioCtx.createGain();
-            output.gain.value = 0.22 / Math.sqrt(midiNotes.length);
-            output.connect(audioCtx.destination);
-            const start = audioCtx.currentTime;
-            const voices = [];
-            for (const midi of midiNotes) {
-                const fundamental = midiToFrequency(midi);
-                previewHarmonics.forEach((level, h) => {
-                    const oscillator = audioCtx.createOscillator();
-                    const envelope = audioCtx.createGain();
-                    oscillator.frequency.value = fundamental * (h + 1);
-                    envelope.gain.setValueAtTime(0, start);
-                    envelope.gain.linearRampToValueAtTime(level, start + 0.004);
-                    envelope.gain.exponentialRampToValueAtTime(level * 0.42 / Math.sqrt(h + 1), start + 0.22);
-                    oscillator.connect(envelope).connect(output);
-                    voices.push(oscillator);
-                });
-            }
-            startSound(voices, output, button, hold, start);
+            startSound(midiNotes, button, hold, false);
         }
 
         function pressPointer(event, target) {
@@ -808,12 +1242,11 @@
             const newFret = fretAtClientX(activeDrag.fretCells, event.clientX);
             const bendCents = Math.min(300, Math.abs(activeDrag.startY - event.clientY) * 2);
             const now = audioCtx.currentTime;
-            const [osc1, osc2] = activeSound.voices;
             const baseFreq = midiToFrequency(openStringMidi[activeDrag.stringIdx] + newFret);
-            osc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
-            osc2.frequency.setTargetAtTime(baseFreq, now, 0.05);
-            osc1.detune.setTargetAtTime(bendCents, now, 0.02);
-            osc2.detune.setTargetAtTime(bendCents + 5, now, 0.02);
+            for (const { voice, ratio } of activeSound.pitches) {
+                voice.frequency.setTargetAtTime(baseFreq * ratio, now, .05);
+                voice.detune.setTargetAtTime(bendCents, now, .02);
+            }
         });
 
 
@@ -1446,6 +1879,7 @@
             }
 
             displayedChords = getDiatonicChords(spelled, minor, diatonicSize);
+            updateSoundPreviews();
             const rows = displayedChords.map((chord, degree) => {
                 const name = chord.root + chord.suffix;
                 const cells = chord.tones.map((note, i) => {
@@ -1898,19 +2332,35 @@
             });
         }
 
+        // 저음부터 고음까지, 근음에서 다음 근음 직전까지를 같은 배경으로 묶습니다.
+        const octaveColors = ['#403f66', '#345757', '#634736', '#2d506d', '#504170', '#6a3d54', '#245457'];
+
         function applyOctaveHighlighter() {
             const enabled = isOctaveHighlighterOn && selectedTypeOpt !== 'CHORD';
+            const legend = document.getElementById('octave-legend');
+            legend.hidden = !enabled;
+            legend.replaceChildren();
+            if (!enabled) return;
+
             const root = chromaticScale.indexOf(flatToSharp[currentRoot] || currentRoot);
-            // 근음에서 다음 근음 직전까지 한 옥타브로 묶고 서로 다른 두 칸의 경계만 표시합니다.
-            const octave = (s, fret) => Math.floor((openStringMidi[s] + fret - root) / 12);
+            const bands = new Set();
             for (const cell of fretboardEl.querySelectorAll('td[data-f]')) {
-                const s = Number(cell.dataset.s);
-                const f = Number(cell.dataset.f);
-                const current = octave(s, f);
-                cell.classList.toggle('octave-right', enabled && f < 24 && current !== octave(s, f + 1));
-                cell.classList.toggle('octave-bottom', enabled && s < 5 && current !== octave(s + 1, f));
+                const midi = openStringMidi[Number(cell.dataset.s)] + Number(cell.dataset.f);
+                const band = Math.floor((midi - root) / 12) - 1;
+                cell.style.backgroundColor = octaveColors[band];
+                bands.add(band);
+            }
+            const names = currentRoot.includes('b') ? chromaticScaleFlats : chromaticScale;
+            for (const band of [...bands].sort((a, b) => a - b)) {
+                const label = document.createElement('span');
+                const first = musicSpelling(currentRoot) + (currentRoot === 'Cb' ? band + 1 : band);
+                const last = musicSpelling(names[(root + 11) % 12]) + (root ? band + 1 : band);
+                label.style.setProperty('--band-color', octaveColors[band]);
+                label.textContent = first + '–' + last;
+                legend.append(label);
             }
         }
+
 
         function applyFormHighlighter() {
             if (!supportsCagedForms() || !isFormHighlighterOn || selectedTypeOpt === 'CHORD') return;
@@ -2219,6 +2669,7 @@
         restoreTuning();
         rebuildTuningNotes();
         initSettings();
+        initSoundControls();
         initTuningControls();
         initFretboard();
         updateAndShow(); 
