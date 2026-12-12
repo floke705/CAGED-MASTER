@@ -78,25 +78,8 @@
             background-color: #3498db; border-color: #3498db; box-shadow: 0 0 8px rgba(52, 152, 219, 0.5);
         }
         .piano-strip {
-            display: flex; align-items: center; gap: clamp(14px, 1.6vw, 28px);
-            max-width: 1540px; margin: 0 auto 9px;
-        }
-        .key-guide {
-            display: flex; flex-direction: column; gap: 5px; min-width: 155px;
-            color: #c0c6cd; font-size: .81rem; text-align: left; white-space: nowrap;
-        }
-        .key-range, .key-shift { display: flex; align-items: center; gap: 10px; }
-        .key-range { justify-content: space-between; font-weight: bold; color: #f3f3f3; font-size: .87rem; }
-        #key-range { color: #ffc05b; font-variant-numeric: tabular-nums; }
-        .key-guide kbd {
-            line-height: 18px; font-family: inherit; font-size: .77rem; font-weight: 600;
-            min-width: 45px; text-align: center; background: #2b2c2e; color: #eceef1;
-            border: 1px solid #535559; border-bottom-width: 2px; border-radius: 4px;
-        }
-        .key-shift.shifted { color: #ffd18a; }
-        .key-shift.shifted kbd { border-color: #f7b84e; background: #f7b84e; color: #231b10; }
-        .piano-scroll {
-            min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: thin;
+            max-width: 1360px; margin: 0 auto 9px;
+            overflow-x: auto; scrollbar-width: thin;
             scrollbar-color: #675333 #202020; border-radius: 5px;
         }
         #piano {
@@ -152,22 +135,6 @@
             font-size: .97rem; font-weight: 800; z-index: 14; pointer-events: none;
             box-shadow: inset 0 2px 3px #af530888, 0 0 0 2px #171716, 0 0 0 4px #fff5d5, 0 0 15px 5px #ffab3180;
         }
-        @media (max-width: 1080px) {
-            .piano-strip { flex-direction: column; align-items: stretch; gap: 7px; }
-            .key-guide { flex-direction: row; align-items: center; justify-content: center; gap: 20px; }
-            .piano-scroll { flex: none; }
-        }
-        @media (max-width: 760px) {
-            .key-guide { gap: 12px; font-size: .75rem; }
-            .key-shift, .key-range { gap: 5px; }
-            .key-range { font-size: .8rem; }
-            .key-guide kbd { min-width: 36px; }
-        }
-        @media (max-width: 460px) {
-            .key-guide { flex-wrap: wrap; gap: 5px 18px; }
-            .key-range { width: 100%; justify-content: center; gap: 10px; }
-        }
-
         .table-wrapper { overflow-x: auto; max-width: 100%; margin: 0 auto; margin-bottom: 30px;}
         
         table#fretboard {
@@ -754,16 +721,9 @@
         </section>
     </div>
 
-    <section class="piano-strip" aria-label="피아노와 숫자 키패드">
-        <div class="key-guide" id="key-guide">
-            <div class="key-range"><b>키패드 1–7</b><span id="key-range"></span></div>
-            <div class="key-shift" id="key-down"><kbd>Ctrl</kbd> 한 옥타브 아래</div>
-            <div class="key-shift" id="key-up"><kbd>Shift</kbd> 한 옥타브 위</div>
-        </div>
-        <div class="piano-scroll">
-            <div id="piano" role="group" aria-label="피아노 건반 C2부터 B6까지" aria-describedby="key-guide"></div>
-        </div>
-    </section>
+    <div class="piano-strip">
+        <div id="piano" role="group" aria-label="피아노 건반 C2부터 B6까지"></div>
+    </div>
 
     <div class="table-wrapper">
         <table id="fretboard"></table>
@@ -1180,7 +1140,7 @@
 
         function resetPerformance() {
             stopAllGuitarNotes();
-            if (keypadShift) showKeypadRange(0);
+            pendingOctaveKey = null;
         }
 
         // 드라이브를 음마다 따로 적용하여 4화음에서도 각 구성음의 음높이를 유지합니다.
@@ -2312,7 +2272,9 @@
         const fretPositions = new Map();
         let litPitches = new Set();
         let keypadScale = [];
+        const keypadRanges = new Map();
         let keypadShift = 0;
+        let pendingOctaveKey = null;
 
         function noteWithOctave(name, midi) {
             const octave = Math.floor(midi / 12) - 1 + (name === 'Cb' ? 1 : name === 'B#' ? -1 : 0);
@@ -2323,7 +2285,7 @@
             // 펜타토닉이나 코드 폼에서도 키패드에는 현재 조의 7개 도수를 모두 둡니다.
             const intervals = Object.values(scaleIntervals[currentScale.includes('Minor') ? 'Minor Scale' : 'Major Scale']);
             const base = displayedChords.map(chord => chord.midi[0]);
-            // 3개 음역에서 지판으로 연주할 수 있는 음이 가장 많고 가운데 도에 가까운 위치를 고릅니다.
+            // 기본 위치는 가운데 도 근처에서 위아래 한 옥타브씩 연주하기 좋은 쪽으로 잡습니다.
             function playableCount(offset) {
                 let count = 0;
                 for (const note of base) {
@@ -2338,25 +2300,35 @@
             keypadScale = base.map((midi, i) => ({
                 midi: midi + offset, name: displayedChords[i].root, interval: intervals[i]
             }));
-            showKeypadRange(keypadShift);
+            // 실제 지판과 건반에 모두 있는 음만 모읍니다. 양 끝 음역도 원래 도수 번호를 유지합니다.
+            keypadRanges.clear();
+            for (const midi of pianoKeys.keys()) {
+                if (!fretPositions.has(midi)) continue;
+                const i = keypadScale.findIndex(note => (midi - note.midi) % 12 === 0);
+                if (i < 0) continue;
+                const shift = midi - keypadScale[i].midi;
+                if (!keypadRanges.has(shift)) keypadRanges.set(shift, new Map());
+                keypadRanges.get(shift).set(i + 1, midi);
+            }
+            // 조성이나 튜닝이 바뀌면 기존 위치와 가장 가까운 음역을 사용합니다.
+            const shifts = [...keypadRanges.keys()];
+            if (shifts.length) showKeypadRange(shifts.reduce((a, b) =>
+                Math.abs(a - keypadShift) <= Math.abs(b - keypadShift) ? a : b));
         }
 
         function showKeypadRange(shift) {
+            const range = keypadRanges.get(shift);
+            if (!range) return;
             keypadShift = shift;
-            if (!keypadScale.length) return;
             for (const key of pianoKeys.values()) delete key.dataset.degree;
-            for (const note of keypadScale) {
-                pianoKeys.get(note.midi + shift).dataset.degree = note.interval;
+            for (const [digit, midi] of range) {
+                pianoKeys.get(midi).dataset.degree = keypadScale[digit - 1].interval;
             }
-            const pitch = note => noteWithOctave(note.name, note.midi + shift);
-            document.getElementById('key-range').textContent = pitch(keypadScale[0]) + '–' + pitch(keypadScale[6]);
-            document.getElementById('key-down').classList.toggle('shifted', shift < 0);
-            document.getElementById('key-up').classList.toggle('shifted', shift > 0);
             // 건반이 한 화면에 들어오지 않으면 사용 중인 도수만 가로로 맞춥니다.
             const scroll = piano.parentElement;
             if (scroll.scrollWidth <= scroll.clientWidth) return;
-            const first = pianoKeys.get(keypadScale[0].midi + shift);
-            const last = pianoKeys.get(keypadScale[6].midi + shift);
+            const first = pianoKeys.get(Math.min(...range.values()));
+            const last = pianoKeys.get(Math.max(...range.values()));
             const left = first.offsetLeft - first.offsetWidth / 2;
             const right = last.offsetLeft + last.offsetWidth;
             if (left < scroll.scrollLeft || right > scroll.scrollLeft + scroll.clientWidth) {
@@ -2404,12 +2376,10 @@
             wrap.scrollLeft += nearest + Math.sign(nearest) * 12;
         }
 
-        function keypadOffset(event) {
-            // 일부 환경에서 Shift + NumLock 숫자는 End, PageDown 등의 키 이름으로 들어옵니다.
-            const nav = ['End', 'ArrowDown', 'PageDown', 'ArrowLeft', 'Clear', 'ArrowRight', 'Home'];
-            const inverted = /^Numpad[1-7]$/.test(event.code) && event.getModifierState?.('NumLock') &&
-                event.key === nav[Number(event.code.slice(-1)) - 1];
-            return (event.shiftKey || inverted ? 12 : 0) - (event.ctrlKey ? 12 : 0);
+        function applyOctaveStep() {
+            if (!pendingOctaveKey) return;
+            showKeypadRange(keypadShift + (pendingOctaveKey === 'Control' ? -12 : 12));
+            pendingOctaveKey = null;
         }
 
         function initPiano() {
@@ -2455,25 +2425,28 @@
                 pianoKeys.get(next)?.focus();
             });
 
+            // 단독 탭은 키를 놓을 때, 누른 채 연주하면 첫 숫자 입력 때 한 번만 이동합니다.
+            // Ctrl+C, Shift+Tab 등 다른 단축키에는 반응하지 않습니다.
+            window.addEventListener('pointerdown', () => pendingOctaveKey = null);
             window.addEventListener('keydown', event => {
+                const digit = /^Numpad([1-7])$/.exec(event.code);
+                if (!digit && !event.repeat) pendingOctaveKey = null;
                 if (event.defaultPrevented || event.isComposing || event.altKey || event.metaKey) return;
                 if (event.target.isContentEditable || event.target.closest?.('input:not([type=range]), select, textarea')) return;
-                const digit = /^Numpad([1-7])$/.exec(event.code);
-                if (!digit && event.key !== 'Control' && event.key !== 'Shift') return;
-                const shift = keypadOffset(event);
-                if (keypadShift !== shift) showKeypadRange(shift);
-                if (!digit) return;
+                if (!digit) {
+                    if (!event.repeat && ((event.key === 'Control' && !event.shiftKey) ||
+                        (event.key === 'Shift' && !event.ctrlKey))) pendingOctaveKey = event.key;
+                    return;
+                }
                 event.preventDefault();
                 if (event.repeat || heldKeys.has(event.code)) return;
-                pressLiveKey(event.code, keypadScale[Number(digit[1]) - 1].midi + shift);
+                applyOctaveStep();
+                const midi = keypadRanges.get(keypadShift)?.get(Number(digit[1]));
+                if (midi != null) pressLiveKey(event.code, midi);
             });
             window.addEventListener('keyup', event => {
-                // 누른 뒤 보조키를 먼저 놓아도 처음 누른 물리 키의 음을 종료합니다.
+                if (event.key === pendingOctaveKey) applyOctaveStep();
                 if (/^Numpad[1-7]$/.test(event.code)) releaseLiveKey(event.code);
-                if (event.key === 'Control' || event.key === 'Shift') {
-                    const shift = keypadOffset(event);
-                    if (keypadShift !== shift) showKeypadRange(shift);
-                }
             });
             window.addEventListener('resize', () => showKeypadRange(keypadShift));
         }
