@@ -21,41 +21,42 @@
         .app-bar, .top-header { max-width: 1700px; margin: 0 auto; }
         .app-bar {
             display: flex; align-items: center; justify-content: space-between;
-            gap: 12px; padding-bottom: 16px;
+            gap: 12px; padding-bottom: 12px;
         }
         h1 { color: #f39c12; margin: 0; font-size: clamp(1.1rem, 2vw, 1.65rem); }
-        .app-bar #open-settings {
+        #open-settings {
             display: inline-flex; align-items: center; gap: 8px; color: #eee;
-            padding: 9px 14px; white-space: nowrap; border-radius: 6px;
+            padding: 9px 14px; white-space: nowrap; border-radius: 6px; margin: 0;
         }
-        .app-bar svg { width: 18px; height: 18px; }
-        .top-header {
-            display: grid; grid-template-columns: minmax(0, 4fr) minmax(520px, 5fr);
-            align-items: stretch; gap: clamp(18px, 3vw, 48px);
-            padding-bottom: 18px; margin-bottom: 16px; border-bottom: 1px solid #414141;
-        }
+        #open-settings[aria-expanded="true"] { color: #ffbf56; border-color: #ce9139; background: #342d22; }
+        #open-settings svg { width: 18px; height: 18px; }
+        .top-header { margin-bottom: 14px; }
         .center-panel {
-            display: flex; flex-direction: column; justify-content: space-evenly;
-            gap: 12px; background-color: #222; border: 1px solid #96691f;
-            border-radius: 9px; padding: 16px; min-width: 0;
+            display: flex; align-items: center; overflow-x: auto; white-space: nowrap;
+            color: #fff; background-color: #222; border: 1px solid #755827; border-radius: 8px;
+            padding: 13px 0; scrollbar-width: thin; scrollbar-color: #645334 #222;
         }
-        .center-panel h2 { margin: 0 0 5px; color: #bdc3c7; font-size: 0.93rem; }
-        .key-sig-text { font-size: 1.35rem; color: #2ecc71; font-weight: bold; word-break: keep-all; text-wrap: balance; }
-        #relative-key-display { font-size: 1.1rem; color: #62b9f4; }
-        .notes-list-text { font-size: clamp(1.12rem, 1.6vw, 1.55rem); color: #f1c40f; font-weight: 800; text-wrap: balance; }
-        .right-panel {
-            display: flex; flex-direction: column; gap: 6px; justify-content: center;
-            min-width: 0; width: min(100%, 590px); justify-self: center;
+        .center-panel > div {
+            display: flex; align-items: center; justify-content: center;
+            gap: clamp(10px, 1vw, 18px); padding: 0 clamp(14px, 2vw, 32px); flex: 1 0 auto;
         }
+        .center-panel > div + div { border-left: 1px solid #4c4c4c; }
+        .center-panel h2 { margin: 0; color: #bdc3c7; font-size: clamp(.82rem, 1vw, .94rem); }
+        .key-sig-text, .notes-list-text { font-size: clamp(1rem, 1.35vw, 1.26rem); font-weight: 700; }
+        .key-sig-text { color: #2ecc71; }
+        .key-short { display: none; }
+        #relative-key-display { color: #62b9f4; }
+        .notes-list-text { color: #f1c40f; }
+        .settings-controls { display: flex; flex-direction: column; gap: 7px; }
         .option-row {
             display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap;
-            position: relative; padding-left: 120px; gap: 6px;
+            position: relative; padding-left: 114px; gap: 6px;
         }
         .option-label {
-            position: absolute; left: 0; width: 106px; text-align: right;
+            position: absolute; left: 0; width: 100px; text-align: right;
             color: #f39c12; font-size: 0.86rem; font-weight: bold; letter-spacing: 0.7px;
         }
-        .option-row .opt-btn { margin: 0; min-height: 34px; padding: 6px clamp(9px, 0.94vw, 16px); }
+        .option-row .opt-btn { margin: 0; min-height: 34px; padding: 6px 12px; }
         .root-btn, .degree-btn, .form-btn { min-width: 40px; }
         #btn-form-hl { border-color: #9b59b6; }
         #btn-octave-hl { border-color: #f1c40f; }
@@ -129,6 +130,15 @@
 
         .correct-marker, .all-mode-marker { display: block !important; background-color: #2ecc71; }
         .correct-marker.root-marker, .all-mode-marker.root-marker { background-color: #f1c40f !important; }
+
+        #fretboard.octave-on .note-marker {
+            background: #e7fff7; color: #101820; font-weight: 800; font-size: 1.04rem;
+            box-shadow: inset 0 0 0 1px #ffffffd9, 0 0 0 2px #10171ee6;
+        }
+        #fretboard.octave-on .note-marker.root-marker {
+            background: #ffd340 !important;
+            box-shadow: inset 0 0 0 1px #ffeb9d, 0 0 0 2px #10171ee6;
+        }
 
         .connection-line {
             position: absolute; top: 50%; left: 50%; height: 10px; background-color: #000000;
@@ -247,6 +257,7 @@
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             background: #333; line-height: 1.45; min-height: 54px;
         }
+        .sevenths .chord-play { -webkit-touch-callout: none; touch-action: none; }
         .diatonic-num::before {
             content: ""; display: inline-block; margin-right: 5px; vertical-align: 1px;
             border: 0.31em solid transparent; border-right: 0; border-left: 0.48em solid currentColor;
@@ -342,22 +353,37 @@
             #diatonic-key { font-size: 0.95rem; }
         }
 
-        .tuning-panel {
-            width: min(1140px, calc(100% - 32px)); max-height: 88dvh; box-sizing: border-box;
-            background: #222; color: #fff; color-scheme: dark; padding: 22px; margin: auto;
-            border: 1px solid #606060; border-radius: 12px; text-align: left; overscroll-behavior: contain;
-            box-shadow: 0 20px 60px #0009;
+        .settings-anchor { position: relative; z-index: 30; }
+        #settings {
+            position: absolute; top: calc(100% + 8px); right: 0; box-sizing: border-box;
+            width: min(575px, 100vw - 56px); max-height: calc(100dvh - 84px); overflow: auto;
+            background: #232323; color: #fff; color-scheme: dark; padding: 0 18px 18px;
+            border: 1px solid #555; border-radius: 10px; text-align: left;
+            box-shadow: 0 10px 40px #000b; overscroll-behavior: contain;
         }
-        .tuning-panel::backdrop { background: rgba(0,0,0,.72); }
-        body:has(.tuning-panel[open]) { overflow: hidden; }
-        .settings-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 0 16px; }
-        .settings-heading h2 { color: #f39c12; margin: 0; font-size: 1.2rem; }
-        .settings-heading button { font-size: 1.2rem; line-height: 1; min-width: 38px; min-height: 38px; }
-        .tuning-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-        .tuning-title { color: #f39c12; font-weight: bold; }
+        /* 설정 버튼에서 패널로 이동할 때 사이의 여백도 마우스 영역에 포함합니다. */
+        .settings-anchor:has(#open-settings[aria-expanded="true"])::after {
+            content: ""; position: absolute; top: 100%; height: 8px; right: 0; width: min(575px, 100vw - 56px);
+        }
+        .settings-heading {
+            position: sticky; top: 0; z-index: 2; background: #232323;
+            display: flex; justify-content: space-between; align-items: center;
+            padding-top: 5px; margin-bottom: 15px; border-bottom: 1px solid #444;
+        }
+        .settings-heading [role="tablist"] { display: flex; gap: 12px; }
+        .settings-heading [role="tab"] {
+            color: #bbc4ca; background: none; border: 0; border-bottom: 2px solid transparent;
+            padding: 12px 6px; font-size: 1rem; font-weight: bold; cursor: pointer;
+        }
+        .settings-heading [role="tab"]:hover { color: white; }
+        .settings-heading [role="tab"][aria-selected="true"] { color: #ffba50; border-color: #f39c12; }
+        #close-settings { padding: 0; font-size: 1.35rem; line-height: 1; width: 34px; height: 34px; }
+        .root-btn.is-playing { box-shadow: 0 0 0 2px #ffdf7f; }
+        .tuning-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .tuning-title { color: #ddd; font-size: 0.9rem; font-weight: bold; }
         .tuning-panel select {
             background: #161616; color: #fff; border: 1px solid #666;
-            border-radius: 5px; padding: 10px; font: inherit; max-width: 100%;
+            border-radius: 5px; padding: 9px; font: inherit; font-size: .91rem; max-width: 100%;
         }
         #tuning-preset { flex: 1; min-width: 190px; }
         .tuning-panel button { margin: 0; }
@@ -365,30 +391,41 @@
             outline: 2px solid #f39c12; outline-offset: 3px;
         }
         #tuning-summary { color: #f1c40f; margin: 14px 0; line-height: 1.5; }
-        .tuning-strings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+        .tuning-strings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
         .tuning-string { min-width: 0; display: flex; flex-direction: column; gap: 8px; background: #2b2b2b; padding: 12px; border-radius: 6px; }
         .tuning-string select { width: 100%; box-sizing: border-box; padding: 8px 5px; }
         .tuning-string label { color: #ccc; font-size: 0.9em; }
         .tuning-frequency { color: #aaa; font-size: 0.85em; }
         .tuning-help, #tuning-form-note { color: #bdc3c7; font-size: 0.9em; line-height: 1.6; margin: 12px 0 0; }
         #tuning-form-note.altered-tuning { color: #f1c40f; }
-        @media (max-width: 1000px) {
-            .tuning-strings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .top-header { grid-template-columns: minmax(0, 1fr); }
-            .center-panel { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; }
-            .notes-block { grid-column: 1 / -1; }
+        @media (max-width: 960px) {
+            .center-panel > div { gap: 8px; padding: 0 12px; }
+            .center-panel h2 { font-size: .78rem; }
+            .key-sig-text, .notes-list-text { font-size: .95rem; }
+        }
+        @media (max-width: 760px) {
+            .center-panel h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .center-panel > div { padding: 0 6px; }
+            .key-sig-text, .notes-list-text { font-size: clamp(.75rem, 3.5vw, .95rem); }
+        }
+        @media (max-width: 520px) {
+            .note-separator, .key-long { display: none; }
+            .key-short { display: inline; }
+            .key-sig-text { font-family: "Segoe UI", "DejaVu Sans", sans-serif; }
+            .center-panel > div { padding: 0 3px; }
+            .notes-list-text { letter-spacing: -.015em; }
         }
         @media (max-width: 600px) {
             body { padding: 12px; }
-            .center-panel { padding: 12px 8px; gap: 8px; }
-            .center-panel h2 { font-size: 0.8rem; }
-            .key-sig-text, #relative-key-display { font-size: 0.94rem; }
-            .notes-list-text { font-size: 1rem; }
+            #settings { width: calc(100vw - 40px); max-height: calc(100dvh - 74px); padding: 0 10px 14px; }
+            .settings-heading { margin-bottom: 8px; }
+            .settings-heading [role="tab"] { font-size: .93rem; }
+            .center-panel { padding: 10px 0; }
+            .settings-controls { gap: 5px; }
             .option-row { padding: 0; justify-content: center; gap: 4px; }
             .option-label { position: static; text-align: center; width: 100%; margin: 4px 0 2px; font-size: 0.75rem; }
             .option-row .opt-btn { font-size: 0.8rem; padding: 6px 8px; min-width: 30px; min-height: 36px; }
-            .app-bar #open-settings { padding: 8px 10px; gap: 5px; }
-            .tuning-panel { padding: 14px; }
+            #open-settings { padding: 8px 10px; gap: 5px; }
             .tuning-strings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .tuning-string { padding: 9px; }
             .tuning-panel select { padding: 8px 3px; font-size: 0.9em; }
@@ -396,8 +433,8 @@
             .tuning-help, #tuning-form-note { font-size: 0.83rem; }
         }
         @media (max-width: 380px) {
-            .center-panel { grid-template-columns: 1.1fr 1fr; }
-            .option-row .opt-btn { padding-inline: 5px; }
+            .option-row .opt-btn { min-width: 28px; padding-inline: 4px; font-size: .77rem; }
+            .tuning-string { padding: 6px; }
             .cof-direction, .cof-center, .cof-alias { font-size: 10px; }
             .cof-minor { font-size: max(9px, 3.16cqw); }
             .circle-panel { padding: 12px 7px 20px; }
@@ -409,12 +446,99 @@
 
     <header class="app-bar">
         <h1>기타 지판 시뮬레이션</h1>
-        <button type="button" class="opt-btn" id="open-settings" aria-haspopup="dialog" aria-controls="settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                <path d="m10 2-.6 2.6-1.8.8-2.4-1.3-2.1 3.7L5 9.6v4.8l-1.9 1.8 2.1 3.7 2.4-1.3 1.8.8L10 22h4l.6-2.6 1.8-.8 2.4 1.3 2.1-3.7-1.9-1.8V9.6l1.9-1.8-2.1-3.7-2.4 1.3-1.8-.8L14 2Z"/>
-                <circle cx="12" cy="12" r="3.4"/>
-            </svg>설정
-        </button>
+        <div class="settings-anchor">
+            <button type="button" class="opt-btn" id="open-settings" aria-expanded="false" aria-controls="settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m10 2-.6 2.6-1.8.8-2.4-1.3-2.1 3.7L5 9.6v4.8l-1.9 1.8 2.1 3.7 2.4-1.3 1.8.8L10 22h4l.6-2.6 1.8-.8 2.4 1.3 2.1-3.7-1.9-1.8V9.6l1.9-1.8-2.1-3.7-2.4 1.3-1.8-.8L14 2Z"/>
+                    <circle cx="12" cy="12" r="3.4"/>
+                </svg>설정
+            </button>
+            <section id="settings" aria-labelledby="open-settings" hidden>
+                <div class="settings-heading">
+                    <div role="tablist" aria-label="설정 항목">
+                        <button id="board-tab" role="tab" aria-controls="board-options" aria-selected="true">지판 설정</button>
+                        <button id="tuning-tab" role="tab" aria-controls="tuning-options" aria-selected="false" tabindex="-1">기타 튜닝</button>
+                    </div>
+                    <button class="opt-btn" id="close-settings" type="button" aria-label="설정 닫기">×</button>
+                </div>
+                <div class="settings-controls" id="board-options" role="tabpanel" aria-labelledby="board-tab">
+                    <div class="option-row" id="row-type">
+                        <span class="option-label">TYPE</span>
+                        <button class="opt-btn type-btn active" data-val="SCALE">스케일 (Scale)</button>
+                        <button class="opt-btn type-btn" id="btn-type-chord" data-val="CHORD">코드 폼 (Chord)</button>
+                    </div>
+                    <div class="option-row" id="row-root">
+                        <span class="option-label">ROOT</span>
+                        <button class="opt-btn root-btn active" data-val="C">C</button>
+                        <button class="opt-btn root-btn" data-val="D">D</button>
+                        <button class="opt-btn root-btn" data-val="E">E</button>
+                        <button class="opt-btn root-btn" data-val="F">F</button>
+                        <button class="opt-btn root-btn" data-val="G">G</button>
+                        <button class="opt-btn root-btn" data-val="A">A</button>
+                        <button class="opt-btn root-btn" data-val="B">B</button>
+                    </div>
+                    <div class="option-row" id="row-accidental">
+                        <span class="option-label">ACCIDENTAL</span>
+                        <button class="opt-btn acc-btn" data-val="b">♭ (플랫)</button>
+                        <button class="opt-btn acc-btn active" data-val="">- (기본)</button>
+                        <button class="opt-btn acc-btn" data-val="#">♯ (샵)</button>
+                    </div>
+                    <div class="option-row" id="row-scale">
+                        <span class="option-label">SCALE</span>
+                        <button class="opt-btn scale-btn" data-val="Major Pentatonic">Maj Penta</button>
+                        <button class="opt-btn scale-btn" data-val="Minor Pentatonic">min Penta</button>
+                        <button class="opt-btn scale-btn active" data-val="Major Scale">Major</button>
+                        <button class="opt-btn scale-btn" data-val="Minor Scale">minor</button>
+                    </div>
+                    <div class="option-row" id="row-chord-quality" hidden>
+                        <span class="option-label">CHORD</span>
+                        <button class="opt-btn chord-quality-btn active" data-val="Major">Major</button>
+                        <button class="opt-btn chord-quality-btn" data-val="Major7">Major7</button>
+                        <button class="opt-btn chord-quality-btn" data-val="7">7</button>
+                        <button class="opt-btn chord-quality-btn" data-val="minor">minor</button>
+                        <button class="opt-btn chord-quality-btn" data-val="minor7">minor7</button>
+                    </div>
+                    <div class="option-row" id="row-form">
+                        <span class="option-label">FORM</span>
+                        <button class="opt-btn form-btn active" data-val="ALL">전체 (ALL)</button>
+                        <button class="opt-btn form-btn" data-val="C">C</button>
+                        <button class="opt-btn form-btn" data-val="A">A</button>
+                        <button class="opt-btn form-btn" data-val="G">G</button>
+                        <button class="opt-btn form-btn" data-val="E">E</button>
+                        <button class="opt-btn form-btn" data-val="D">D</button>
+                    </div>
+                    <div class="option-row" id="row-degree">
+                        <span class="option-label">DEGREE</span>
+                        <button class="opt-btn degree-btn active" data-val="ALL">ALL</button>
+                        <button class="opt-btn degree-btn" data-val="1">1</button>
+                        <button class="opt-btn degree-btn" data-val="2">2</button>
+                        <button class="opt-btn degree-btn" data-val="3">3</button>
+                        <button class="opt-btn degree-btn" data-val="4">4</button>
+                        <button class="opt-btn degree-btn" data-val="5">5</button>
+                        <button class="opt-btn degree-btn" data-val="6">6</button>
+                        <button class="opt-btn degree-btn" data-val="7">7</button>
+                    </div>
+                    <div class="option-row" id="row-view">
+                        <span class="option-label">VIEW</span>
+                        <button class="opt-btn view-btn active" data-val="INTERVAL">1, 2, 3</button>
+                        <button class="opt-btn view-btn" data-val="NOTE">A, B, C</button>
+                        <button id="btn-form-hl" class="opt-btn" hidden>🖍️ 폼 배경 OFF</button>
+                        <button id="btn-octave-hl" class="opt-btn">🌈 옥타브 OFF</button>
+                    </div>
+                </div>
+                <div class="tuning-panel" id="tuning-options" role="tabpanel" aria-labelledby="tuning-tab" hidden>
+                    <div class="tuning-toolbar">
+                        <label class="tuning-title" for="tuning-preset">튜닝 프리셋</label>
+                        <select id="tuning-preset" aria-describedby="tuning-help"></select>
+                        <button type="button" class="opt-btn" id="tuning-reset">표준 튜닝으로 초기화</button>
+                    </div>
+                    <p id="tuning-summary" aria-live="polite" aria-atomic="true"></p>
+                    <div id="tuning-strings" class="tuning-strings"></div>
+                    <p id="tuning-help" class="tuning-help">6번줄(굵은 줄) → 1번줄(얇은 줄) 순서입니다. 줄별로 음을 직접 바꿀 수 있습니다. 숫자는 옥타브이며, 기준음은 A4 = 440 Hz입니다.</p>
+                    <p id="tuning-form-note" role="status"></p>
+                </div>
+            </section>
+        </div>
     </header>
 
     <div class="top-header">
@@ -432,89 +556,7 @@
                 <div id="notes-list-display" class="notes-list-text"></div>
             </div>
         </section>
-
-        <div class="right-panel">
-            <div class="option-row" id="row-type">
-                <span class="option-label">TYPE</span>
-                <button class="opt-btn type-btn active" data-val="SCALE">스케일 (Scale)</button>
-                <button class="opt-btn type-btn" id="btn-type-chord" data-val="CHORD">코드 폼 (Chord)</button>
-            </div>
-            <div class="option-row" id="row-root">
-                <span class="option-label">ROOT</span>
-                <button class="opt-btn root-btn active" data-val="C">C</button>
-                <button class="opt-btn root-btn" data-val="D">D</button>
-                <button class="opt-btn root-btn" data-val="E">E</button>
-                <button class="opt-btn root-btn" data-val="F">F</button>
-                <button class="opt-btn root-btn" data-val="G">G</button>
-                <button class="opt-btn root-btn" data-val="A">A</button>
-                <button class="opt-btn root-btn" data-val="B">B</button>
-            </div>
-            <div class="option-row" id="row-accidental">
-                <span class="option-label">ACCIDENTAL</span>
-                <button class="opt-btn acc-btn" data-val="b">♭ (플랫)</button>
-                <button class="opt-btn acc-btn active" data-val="">- (기본)</button>
-                <button class="opt-btn acc-btn" data-val="#">♯ (샵)</button>
-            </div>
-            <div class="option-row" id="row-scale">
-                <span class="option-label">SCALE</span>
-                <button class="opt-btn scale-btn" data-val="Major Pentatonic">Maj Penta</button>
-                <button class="opt-btn scale-btn" data-val="Minor Pentatonic">min Penta</button>
-                <button class="opt-btn scale-btn active" data-val="Major Scale">Major</button>
-                <button class="opt-btn scale-btn" data-val="Minor Scale">minor</button>
-            </div>
-            <div class="option-row" id="row-chord-quality" hidden>
-                <span class="option-label">CHORD</span>
-                <button class="opt-btn chord-quality-btn active" data-val="Major">Major</button>
-                <button class="opt-btn chord-quality-btn" data-val="Major7">Major7</button>
-                <button class="opt-btn chord-quality-btn" data-val="7">7</button>
-                <button class="opt-btn chord-quality-btn" data-val="minor">minor</button>
-                <button class="opt-btn chord-quality-btn" data-val="minor7">minor7</button>
-            </div>
-            <div class="option-row" id="row-form">
-                <span class="option-label">FORM</span>
-                <button class="opt-btn form-btn active" data-val="ALL">전체 (ALL)</button>
-                <button class="opt-btn form-btn" data-val="C">C</button>
-                <button class="opt-btn form-btn" data-val="A">A</button>
-                <button class="opt-btn form-btn" data-val="G">G</button>
-                <button class="opt-btn form-btn" data-val="E">E</button>
-                <button class="opt-btn form-btn" data-val="D">D</button>
-            </div>
-            <div class="option-row" id="row-degree">
-                <span class="option-label">DEGREE</span>
-                <button class="opt-btn degree-btn active" data-val="ALL">ALL</button>
-                <button class="opt-btn degree-btn" data-val="1">1</button>
-                <button class="opt-btn degree-btn" data-val="2">2</button>
-                <button class="opt-btn degree-btn" data-val="3">3</button>
-                <button class="opt-btn degree-btn" data-val="4">4</button>
-                <button class="opt-btn degree-btn" data-val="5">5</button>
-                <button class="opt-btn degree-btn" data-val="6">6</button>
-                <button class="opt-btn degree-btn" data-val="7">7</button>
-            </div>
-            <div class="option-row" id="row-view">
-                <span class="option-label">VIEW</span>
-                <button class="opt-btn view-btn active" data-val="INTERVAL">1, 2, 3</button>
-                <button class="opt-btn view-btn" data-val="NOTE">A, B, C</button>
-                <button id="btn-form-hl" class="opt-btn" hidden>🖍️ 폼 배경 OFF</button>
-                <button id="btn-octave-hl" class="opt-btn">🌈 옥타브 OFF</button>
-            </div>
-        </div>
     </div>
-
-    <dialog id="settings" class="tuning-panel" aria-labelledby="settings-title">
-        <div class="settings-heading">
-            <h2 id="settings-title">설정 · 기타 튜닝</h2>
-            <button class="opt-btn" id="close-settings" type="button" aria-label="설정 닫기" autofocus>×</button>
-        </div>
-        <div class="tuning-toolbar">
-            <label class="tuning-title" for="tuning-preset">튜닝 프리셋</label>
-            <select id="tuning-preset" aria-describedby="tuning-help"></select>
-            <button type="button" class="opt-btn" id="tuning-reset">표준 튜닝으로 초기화</button>
-        </div>
-        <p id="tuning-summary" aria-live="polite" aria-atomic="true"></p>
-        <div id="tuning-strings" class="tuning-strings"></div>
-        <p id="tuning-help" class="tuning-help">6번줄(굵은 줄) → 1번줄(얇은 줄) 순서입니다. 줄별로 음을 직접 바꿀 수 있습니다. 숫자는 옥타브이며, 기준음은 A4 = 440 Hz입니다.</p>
-        <p id="tuning-form-note" role="status"></p>
-    </dialog>
 
     <div class="table-wrapper">
         <table id="fretboard"></table>
@@ -663,17 +705,17 @@
         const previewHarmonics = [1, 0.43, 0.24, 0.12, 0.07];
         let activePreview = null;
 
-        function stopPreview() {
+        function stopPreview(release = 0.007) {
             if (!activePreview) return;
             const { output, voices, button } = activePreview;
             activePreview = null;
             button.classList.remove('is-playing');
             const now = audioCtx.currentTime;
-            output.gain.setTargetAtTime(0, now, 0.007);
-            voices.forEach(voice => voice.stop(now + 0.04));
+            output.gain.setTargetAtTime(0, now, release);
+            voices.forEach(voice => voice.stop(now + 6 * release));
         }
 
-        function playPreview(midiNotes, button) {
+        function playPreview(midiNotes, button, hold = null) {
             stopAllGuitarNotes();
             if (audioCtx.state !== 'running') audioCtx.resume();
             const output = audioCtx.createGain();
@@ -681,12 +723,13 @@
             output.connect(audioCtx.destination);
             const start = audioCtx.currentTime;
             const voices = [];
-            const preview = { output, voices, button };
+            const preview = { output, voices, button, hold };
             activePreview = preview;
             button.classList.add('is-playing');
 
             midiNotes.forEach((midi, index) => {
-                const onset = start + index * 0.022;
+                // 누른 화음은 짧게 눌러도 네 음이 모두 들리도록 동시에 시작합니다.
+                const onset = hold ? start : start + index * 0.022;
                 const fundamental = midiToFrequency(midi);
                 previewHarmonics.forEach((level, h) => {
                     const oscillator = audioCtx.createOscillator();
@@ -695,7 +738,11 @@
                     oscillator.frequency.value = fundamental * (h + 1);
                     envelope.gain.setValueAtTime(0, onset);
                     envelope.gain.linearRampToValueAtTime(level, onset + 0.004);
-                    envelope.gain.exponentialRampToValueAtTime(level * 0.001, end);
+                    if (hold) {
+                        envelope.gain.exponentialRampToValueAtTime(level * 0.42 / Math.sqrt(h + 1), onset + 0.22);
+                    } else {
+                        envelope.gain.exponentialRampToValueAtTime(level * 0.001, end);
+                    }
                     oscillator.connect(envelope).connect(output);
                     if (index === midiNotes.length - 1 && h === 0) {
                         oscillator.onended = () => {
@@ -706,7 +753,7 @@
                         };
                     }
                     oscillator.start(onset);
-                    oscillator.stop(end);
+                    if (!hold) oscillator.stop(end);
                     voices.push(oscillator);
                 });
             });
@@ -726,6 +773,7 @@
             activeDrag = null;
         }
         window.addEventListener('blur', stopAllGuitarNotes);
+        window.addEventListener('pagehide', stopAllGuitarNotes);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) stopAllGuitarNotes();
         });
@@ -781,11 +829,11 @@
         }
 
         const octaveColorArray = [
-            "rgba(243, 156, 18, 0.5)", // Orange
-            "rgba(52, 152, 219, 0.5)", // Blue
-            "rgba(46, 204, 113, 0.5)", // Green
-            "rgba(155, 89, 182, 0.5)", // Purple
-            "rgba(233, 30, 99, 0.5)"   // Pink
+            "rgba(243, 156, 18, 0.24)", // Orange
+            "rgba(52, 152, 219, 0.24)", // Blue
+            "rgba(46, 204, 113, 0.24)", // Green
+            "rgba(155, 89, 182, 0.24)", // Purple
+            "rgba(233, 30, 99, 0.24)"   // Pink
         ];
 
         const scaleIntervals = {
@@ -1036,21 +1084,79 @@
             } catch (_) { /* 저장 실패가 지판 및 소리 변경을 막지 않도록 합니다. */ }
         }
 
-        function initTuningControls() {
+        function initSettings() {
+            const anchor = document.querySelector('.settings-anchor');
+            const trigger = document.getElementById('open-settings');
             const settings = document.getElementById('settings');
-            document.getElementById('open-settings').addEventListener('click', () => {
-                stopAllGuitarNotes();
-                settings.showModal();
-            });
-            document.getElementById('close-settings').addEventListener('click', () => settings.close());
-            settings.addEventListener('close', stopAllGuitarNotes);
-            settings.addEventListener('click', event => {
-                if (event.target !== settings) return;
-                const rect = settings.getBoundingClientRect();
-                if (event.clientX < rect.left || event.clientX > rect.right ||
-                    event.clientY < rect.top || event.clientY > rect.bottom) settings.close();
-            });
+            const tabs = [...settings.querySelectorAll('[role="tab"]')];
+            let closeTimer;
+            let hoverOpened = false;
 
+            function selectTab(tab) {
+                for (const button of tabs) {
+                    const active = button === tab;
+                    button.setAttribute('aria-selected', String(active));
+                    button.tabIndex = active ? 0 : -1;
+                    document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+                }
+                settings.scrollTop = 0;
+            }
+            tabs.forEach((tab, index) => {
+                tab.addEventListener('click', () => selectTab(tab));
+                tab.addEventListener('keydown', event => {
+                    const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+                    if (target === undefined) return;
+                    event.preventDefault();
+                    const next = tabs[(target + tabs.length) % tabs.length];
+                    selectTab(next);
+                    next.focus();
+                });
+            });
+            function openSettings(fromHover) {
+                clearTimeout(closeTimer);
+                if (!settings.hidden) return;
+                hoverOpened = fromHover;
+                settings.hidden = false;
+                trigger.setAttribute('aria-expanded', 'true');
+                selectTab(tabs[0]);
+            }
+            function closeSettings(restoreFocus = false) {
+                clearTimeout(closeTimer);
+                if (settings.hidden) return;
+                settings.hidden = true;
+                trigger.setAttribute('aria-expanded', 'false');
+                if (restoreFocus) trigger.focus({ preventScroll: true });
+            }
+            trigger.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'mouse' && !event.buttons) openSettings(true);
+            });
+            trigger.addEventListener('click', event => {
+                if (settings.hidden) openSettings(false);
+                else if (hoverOpened && event.detail > 0) hoverOpened = false;
+                else closeSettings();
+            });
+            anchor.addEventListener('pointerenter', () => clearTimeout(closeTimer));
+            anchor.addEventListener('pointerleave', event => {
+                if (event.pointerType !== 'mouse' || settings.hidden) return;
+                closeTimer = setTimeout(() => {
+                    if (!anchor.matches(':hover') && !settings.querySelector(':focus-visible')) closeSettings();
+                }, 250);
+            });
+            document.addEventListener('pointerdown', event => {
+                if (!anchor.contains(event.target)) closeSettings();
+            }, true);
+            document.addEventListener('focusin', event => {
+                if (!anchor.contains(event.target)) closeSettings();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && !settings.hidden) {
+                    closeSettings(anchor.contains(document.activeElement));
+                }
+            });
+            document.getElementById('close-settings').addEventListener('click', () => closeSettings(true));
+        }
+
+        function initTuningControls() {
             const select = document.getElementById('tuning-preset');
             const groups = new Map();
             tuningPresets.forEach(preset => {
@@ -1306,16 +1412,28 @@
             });
         }
 
-        function playDiatonic(degree, tone = null) {
+        function playDiatonic(degree, tone = null, hold = null) {
             const row = document.querySelectorAll('.diatonic-table tbody tr')[degree];
             if (!row) return;
             lastDiatonicDegree = degree;
             const midi = displayedChords[degree].midi;
             if (tone === null) {
-                playPreview(midi, row.querySelector('.chord-play'));
+                playPreview(midi, row.querySelector('.chord-play'), hold);
             } else {
                 playPreview([midi[tone]], row.querySelectorAll('.tone-play')[tone]);
             }
+        }
+
+        function previewRoot() {
+            if (selectedTypeOpt !== 'CHORD') {
+                playDiatonic(0);
+                return;
+            }
+            // 코드 폼의 7, minor 등은 현재 조의 으뜸화음과 다를 수 있습니다.
+            const rootMidi = displayedChords[0].midi[0];
+            const notes = chordQualityIntervals[selectedChordQualityOpt].map(interval =>
+                rootMidi + chordIntervalSemitones[interval]);
+            playPreview(notes, document.querySelector('.root-btn.active'));
         }
 
         function renderDiatonicChords() {
@@ -1364,7 +1482,7 @@
                 return `<tr data-degree="${degree}">
                     <th scope="row" class="code-cell">
                         <button type="button" class="chord-play" aria-label="${name} 코드 듣기"
-                                title="${name} 듣기 · ${chord.tones.join(' – ')}">
+                                title="${name} 듣기 · ${chord.tones.join(' – ')}${four ? ' · 누르는 동안 재생' : ''}">
                             <span class="diatonic-num">${chord.degree}</span>
                             <span class="diatonic-chord">${chord.root}<small>${chord.suffix}</small></span>
                         </button>
@@ -1394,9 +1512,38 @@
                 </div>`;
         }
 
-        document.getElementById('diatonic-chords-display').addEventListener('click', event => {
+        const chordDisplay = document.getElementById('diatonic-chords-display');
+        const heldChordSelector = '.sevenths .chord-play';
+        function releaseChord(source) {
+            if (activePreview?.hold === source) stopPreview(0.026);
+        }
+        chordDisplay.addEventListener('pointerdown', event => {
+            const button = event.target.closest(heldChordSelector);
+            if (!button || event.button !== 0 || !event.isPrimary) return;
+            if (event.isTrusted) button.setPointerCapture(event.pointerId);
+            playDiatonic(Number(button.closest('tr').dataset.degree), null, event.pointerId);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            window.addEventListener(type, event => releaseChord(event.pointerId));
+        }
+        chordDisplay.addEventListener('contextmenu', event => {
+            if (activePreview?.hold != null && event.target.closest(heldChordSelector)) event.preventDefault();
+        });
+        chordDisplay.addEventListener('keydown', event => {
+            const button = event.target.closest(heldChordSelector);
+            if (!button || ![' ', 'Enter'].includes(event.key)) return;
+            event.preventDefault();
+            if (!event.repeat) playDiatonic(Number(button.closest('tr').dataset.degree), null, event.key);
+        });
+        window.addEventListener('keyup', event => releaseChord(event.key));
+        chordDisplay.addEventListener('focusout', event => {
+            if (activePreview?.button === event.target && typeof activePreview.hold === 'string') stopPreview();
+        });
+        chordDisplay.addEventListener('click', event => {
             const button = event.target.closest('button');
             if (!button) return;
+            // 실제 포인터 입력은 이미 눌렀을 때 연주했습니다. 보조기기의 단일 클릭은 유지합니다.
+            if (button.matches(heldChordSelector) && event.detail > 0) return;
             const degree = Number(button.closest('tr').dataset.degree);
             playDiatonic(degree, button.hasAttribute('data-tone') ? Number(button.dataset.tone) : null);
         });
@@ -1440,6 +1587,15 @@
             return octaveColorArray[colorIndex];
         }
 
+        function showNoteList(notes) {
+            notesListDisplayEl.innerHTML = notes.join(' <span class="note-separator">-</span> ');
+        }
+
+        function keyName(note, mode) {
+            const shortName = mode === 'Major' ? '장조' : '단조';
+            return `${musicSpelling(note)}<span class="key-long"> ${mode}</span><span class="key-short">${shortName}</span>`;
+        }
+
         function updateKeyAndNotesDisplay() {
             const chordMode = selectedTypeOpt === 'CHORD';
             document.getElementById('key-label').textContent = chordMode ? '현재 코드' : '현재 조표';
@@ -1449,18 +1605,17 @@
                 const rootStringLabel = currentForm === "E" ? "6번줄 근음" : "5번줄 근음";
                 const chordTones = getChordToneNotes(currentRoot, selectedChordQualityOpt);
                 keySigDisplayEl.innerText = `${currentRoot} ${selectedChordQualityOpt}`;
-                relativeKeyDisplayEl.innerText = supportsCagedForms() ? `${currentForm}폼 / ${rootStringLabel}` : '코드 구성음 · 전체 지판';
-                notesListDisplayEl.innerText = chordTones.join(" - ");
+                relativeKeyDisplayEl.innerText = supportsCagedForms() ? `${currentForm}폼 / ${rootStringLabel}` : '전체 지판';
+                showNoteList(chordTones);
                 return;
             }
 
             let baseType = currentScale.includes("Major") ? "Major" : "Minor";
-            let keySig = keySigsCorrected[baseType][currentRoot];
-            keySigDisplayEl.innerText = keySig ? `${musicSpelling(currentRoot)} ${baseType} · ${signatureText(baseType === "Major" ? currentRoot : relativeKeys.Minor[currentRoot])}` : "조표 데이터 부족";
-
             let relativeKeyNote = relativeKeys[baseType][currentRoot];
             let relativeKeyType = baseType === "Major" ? "Minor" : "Major";
-            relativeKeyDisplayEl.innerText = relativeKeyNote ? `${musicSpelling(relativeKeyNote)} ${relativeKeyType}` : "데이터 없음";
+            const signature = signatureText(baseType === 'Major' ? currentRoot : relativeKeyNote);
+            keySigDisplayEl.innerHTML = `${keyName(currentRoot, baseType)} · ${signature}`;
+            relativeKeyDisplayEl.innerHTML = keyName(relativeKeyNote, relativeKeyType);
 
             let spelledArray = scaleSpellings[baseType][currentRoot];
             if (!spelledArray) {
@@ -1478,7 +1633,7 @@
             } else {
                 displayNotes = spelledArray;
             }
-            notesListDisplayEl.innerText = displayNotes.join(" - ");
+            showNoteList(displayNotes);
         }
 
         function getMarkerText(intervalName) {
@@ -1586,6 +1741,7 @@
                         refreshViewModeOnly();
                     } else {
                         updateAndShow();
+                        if (btnClass === 'root-btn' || btnClass === 'acc-btn') previewRoot();
                     }
                 });
             });
@@ -1794,7 +1950,9 @@
         }
 
         function applyOctaveHighlighter() {
-            if (!isOctaveHighlighterOn || selectedTypeOpt === 'CHORD') return;
+            const enabled = isOctaveHighlighterOn && selectedTypeOpt !== 'CHORD';
+            fretboardEl.classList.toggle('octave-on', enabled);
+            if (!enabled) return;
             let rootForFretboard = flatToSharp[currentRoot] || currentRoot;
             for (let s = 0; s < 6; s++) {
                 for (let f = 0; f <= 24; f++) {
@@ -2113,6 +2271,7 @@
 
         restoreTuning();
         rebuildTuningNotes();
+        initSettings();
         initTuningControls();
         initFretboard();
         updateAndShow(); 
