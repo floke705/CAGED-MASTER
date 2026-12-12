@@ -77,6 +77,97 @@
         .opt-btn.view-btn.active, .opt-btn.type-btn.active, .opt-btn.degree-btn.active {
             background-color: #3498db; border-color: #3498db; box-shadow: 0 0 8px rgba(52, 152, 219, 0.5);
         }
+        .piano-strip {
+            display: flex; align-items: center; gap: clamp(14px, 1.6vw, 28px);
+            max-width: 1540px; margin: 0 auto 9px;
+        }
+        .key-guide {
+            display: flex; flex-direction: column; gap: 5px; min-width: 155px;
+            color: #c0c6cd; font-size: .81rem; text-align: left; white-space: nowrap;
+        }
+        .key-range, .key-shift { display: flex; align-items: center; gap: 10px; }
+        .key-range { justify-content: space-between; font-weight: bold; color: #f3f3f3; font-size: .87rem; }
+        #key-range { color: #ffc05b; font-variant-numeric: tabular-nums; }
+        .key-guide kbd {
+            line-height: 18px; font-family: inherit; font-size: .77rem; font-weight: 600;
+            min-width: 45px; text-align: center; background: #2b2c2e; color: #eceef1;
+            border: 1px solid #535559; border-bottom-width: 2px; border-radius: 4px;
+        }
+        .key-shift.shifted { color: #ffd18a; }
+        .key-shift.shifted kbd { border-color: #f7b84e; background: #f7b84e; color: #231b10; }
+        .piano-scroll {
+            min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: thin;
+            scrollbar-color: #675333 #202020; border-radius: 5px;
+        }
+        #piano {
+            position: relative; isolation: isolate; min-width: 840px; height: 78px;
+            border: 2px solid #0e0f10; border-top: 3px solid #804141; border-radius: 5px;
+            background: #131417; overflow: hidden;
+        }
+        .piano-key {
+            position: absolute; top: 0; padding: 0; border: 0; cursor: pointer;
+            width: calc(100% / 35); height: 100%; left: calc(100% * var(--position) / 35);
+            font-family: inherit; font-weight: 700; -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none; touch-action: manipulation;
+        }
+        .piano-white {
+            background: linear-gradient(#b7b7b7, #e8e8e7 11%, #f8f7f2 82%, #eae8e3);
+            box-shadow: inset -1px 0 #424346, inset 0 -4px 0 #bab8b6, inset 0 -5px 0 #fff;
+            border-radius: 0 0 4px 4px; color: #555860;
+        }
+        .piano-black {
+            width: calc(62% / 35); height: 58%; z-index: 2; transform: translateX(-50%);
+            background: linear-gradient(#17181b, #292a2e 75%, #36373c 83%, #111216 88%);
+            box-shadow: inset 0 0 0 1px #070708, inset 2px 0 #3f4146, inset -2px 0 #17181c, 0 3px 4px #0007;
+            border-radius: 0 0 4px 4px;
+        }
+        .piano-key:focus-visible { outline: 2px solid #1885d4; outline-offset: -3px; }
+        .piano-key small {
+            position: absolute; bottom: 4px; left: 0; width: 100%;
+            pointer-events: none; font-size: 10px; line-height: 12px;
+        }
+        .piano-key[data-degree]::after {
+            content: attr(data-degree); position: absolute; bottom: 16px; left: 50%;
+            transform: translateX(-50%); font-size: 11px; line-height: 17px; min-width: 17px;
+            background: #afe8cb; color: #123f2c; border-radius: 10px;
+        }
+        .piano-black[data-degree]::after { bottom: 8px; background: #8ee0b7; }
+        .piano-key[data-degree="1"]::after { color: #432d00; background: #f7cd46; }
+        @media (hover: hover) {
+            .piano-white:hover { background: #fae7bd; }
+            .piano-black:hover { background: #50412e; }
+        }
+        #piano .piano-key[aria-pressed="true"] {
+            background: linear-gradient(#db761b, #ffb443 64%, #ffd081);
+            box-shadow: inset 0 2px 6px #803a0f88, inset 0 -2px #be5b13, inset -1px 0 #8a5319;
+            color: #361c06; height: 97%;
+        }
+        #piano .piano-black[aria-pressed="true"] { height: 55%; box-shadow: 0 1px 3px #000a, inset 0 0 0 1px #7c410b; }
+        .piano-key[aria-pressed="true"][data-degree]::after { color: white; background: #502b0e; }
+        /* 별도 표시로 미리 숨겨 둔 폼·도수의 원래 상태를 보존합니다. */
+        #fretboard td[data-playing]::after {
+            content: attr(data-playing); position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); width: 32px; height: 32px; line-height: 32px;
+            border-radius: 50%; background: #ffb13b; color: #231805;
+            font-size: .97rem; font-weight: 800; z-index: 14; pointer-events: none;
+            box-shadow: inset 0 2px 3px #af530888, 0 0 0 2px #171716, 0 0 0 4px #fff5d5, 0 0 15px 5px #ffab3180;
+        }
+        @media (max-width: 1080px) {
+            .piano-strip { flex-direction: column; align-items: stretch; gap: 7px; }
+            .key-guide { flex-direction: row; align-items: center; justify-content: center; gap: 20px; }
+            .piano-scroll { flex: none; }
+        }
+        @media (max-width: 760px) {
+            .key-guide { gap: 12px; font-size: .75rem; }
+            .key-shift, .key-range { gap: 5px; }
+            .key-range { font-size: .8rem; }
+            .key-guide kbd { min-width: 36px; }
+        }
+        @media (max-width: 460px) {
+            .key-guide { flex-wrap: wrap; gap: 5px 18px; }
+            .key-range { width: 100%; justify-content: center; gap: 10px; }
+        }
+
         .table-wrapper { overflow-x: auto; max-width: 100%; margin: 0 auto; margin-bottom: 30px;}
         
         table#fretboard {
@@ -663,6 +754,17 @@
         </section>
     </div>
 
+    <section class="piano-strip" aria-label="피아노와 숫자 키패드">
+        <div class="key-guide" id="key-guide">
+            <div class="key-range"><b>키패드 1–7</b><span id="key-range"></span></div>
+            <div class="key-shift" id="key-down"><kbd>Ctrl</kbd> 한 옥타브 아래</div>
+            <div class="key-shift" id="key-up"><kbd>Shift</kbd> 한 옥타브 위</div>
+        </div>
+        <div class="piano-scroll">
+            <div id="piano" role="group" aria-label="피아노 건반 C2부터 B6까지" aria-describedby="key-guide"></div>
+        </div>
+    </section>
+
     <div class="table-wrapper">
         <table id="fretboard"></table>
     </div>
@@ -936,7 +1038,9 @@
                     toneChanges.set(id, { ...toneChanges.get(id), [key]: input.valueAsNumber });
                 }
                 showValue(input);
-                if (activeSound) activeSound.adjust(soundSettings());
+                const values = soundSettings();
+                if (activeSound) activeSound.adjust(values);
+                for (const sound of heldKeys.values()) sound.adjust(values);
                 saveSound();
             });
 
@@ -1010,29 +1114,73 @@
             return gain;
         }
 
-        function releaseSound(interrupt = false) {
-            const sound = activeSound;
-            if (!sound) return;
-            activeDrag = null;
-            sound.hold = null;
+        // 음표마다 소리의 끝을 독립적으로 관리합니다. 키패드와 피아노는 동시에 연주할 수 있습니다.
+        const heldKeys = new Map();
+        const keyboardMix = gainNode(1);
+        keyboardMix.connect(limiter);
+
+        function finishSound(sound, interrupt) {
             const now = audioCtx.currentTime;
-            // 지판은 손을 떼는 즉시 종료합니다. 다른 버튼에만 최소 재생 시간을 둡니다.
-            const end = interrupt || sound.fret ? now : Math.max(now, sound.start + MIN_PLAY_SECONDS);
-            const fade = interrupt || sound.fret ? .004 : .026;
+            const quick = interrupt || sound.fret;
+            const end = quick ? now : Math.max(now, sound.start + MIN_PLAY_SECONDS);
+            const fade = quick ? .004 : .026;
             const gate = sound.output.gain;
             if (interrupt) {
                 const level = gate.value;
                 gate.cancelScheduledValues(now);
                 gate.setValueAtTime(level, now);
-                sound.button?.classList.remove('is-playing');
-                activeSound = null;
             }
             gate.setTargetAtTime(0, end, fade);
             for (const voice of sound.voices) voice.stop(end + fade * 7);
         }
 
+        function releaseSound(interrupt = false) {
+            const sound = activeSound;
+            if (!sound) return;
+            activeDrag = null;
+            sound.hold = null;
+            if (interrupt) {
+                sound.button?.classList.remove('is-playing');
+                activeSound = null;
+            }
+            finishSound(sound, interrupt);
+            paintPlayedNotes();
+        }
+
+        function updateLiveKeys() {
+            const level = 1 / Math.sqrt(Math.max(1, heldKeys.size));
+            keyboardMix.gain.setTargetAtTime(level, audioCtx.currentTime, .008);
+            paintPlayedNotes();
+        }
+
+        function pressLiveKey(id, midi) {
+            if (heldKeys.has(id)) return;
+            releaseSound(true);
+            const sound = createSound([midi], null, id, false, keyboardMix);
+            heldKeys.set(id, sound);
+            updateLiveKeys();
+            revealFret(midi);
+        }
+
+        function releaseLiveKey(id) {
+            const sound = heldKeys.get(id);
+            if (!sound) return;
+            heldKeys.delete(id);
+            finishSound(sound, true);
+            updateLiveKeys();
+        }
+
         function stopAllGuitarNotes() {
             releaseSound(true);
+            if (!heldKeys.size) return;
+            for (const sound of heldKeys.values()) finishSound(sound, true);
+            heldKeys.clear();
+            updateLiveKeys();
+        }
+
+        function resetPerformance() {
+            stopAllGuitarNotes();
+            if (keypadShift) showKeypadRange(0);
         }
 
         // 드라이브를 음마다 따로 적용하여 4화음에서도 각 구성음의 음높이를 유지합니다.
@@ -1095,7 +1243,7 @@
                 feed = feed.connect(filter);
             }
             const volume = gainNode(1);
-            feed.connect(volume).connect(sound.output).connect(limiter);
+            feed.connect(volume).connect(sound.output).connect(sound.destination);
 
             const chorus = gainNode(0);
             const doubled = audioCtx.createDelay(.05);
@@ -1151,26 +1299,33 @@
             sound.adjust(params);
         }
 
-        function startSound(midiNotes, button, hold, fret) {
-            stopAllGuitarNotes();
+        function createSound(midiNotes, button, hold, fret, destination) {
             if (audioCtx.state !== 'running') audioCtx.resume();
             const params = soundSettings();
             const sound = {
                 start: audioCtx.currentTime, hold, fret, button, output: gainNode(1),
+                notes: [...midiNotes], destination,
                 voices: [], pitches: [], drives: [], bodies: []
             };
             const mix = gainNode(1 / Math.sqrt(midiNotes.length));
             for (const midi of midiNotes) addInstrument(sound, midi, soundPreset, params, mix);
             connectEffects(sound, mix, params);
-            activeSound = sound;
-            button?.classList.add('is-playing');
             sound.voices[0].onended = () => {
                 sound.output.disconnect();
                 if (activeSound !== sound) return;
                 button?.classList.remove('is-playing');
                 activeSound = null;
+                paintPlayedNotes();
             };
             for (const voice of sound.voices) voice.start(sound.start);
+            return sound;
+        }
+
+        function startSound(midiNotes, button, hold, fret) {
+            stopAllGuitarNotes();
+            activeSound = createSound(midiNotes, button, hold, fret, limiter);
+            button?.classList.add('is-playing');
+            paintPlayedNotes();
             if (hold == null) releaseSound();
         }
 
@@ -1187,10 +1342,10 @@
         }
 
         // 화음표는 구성음 버튼을 다시 만들기 때문에 상위 요소에 한 번만 연결합니다.
-        function bindSoundControl(element, play) {
+        function bindSoundControl(element, play, multiTouch = false) {
             element.addEventListener('pointerdown', event => {
                 const button = event.target.closest('button');
-                if (!button || event.button !== 0 || !event.isPrimary) return;
+                if (!button || event.button !== 0 || (!event.isPrimary && !multiTouch)) return;
                 pressPointer(event, button);
                 play(button, event.pointerId);
             });
@@ -1206,11 +1361,12 @@
                 if (button && event.detail === 0) play(button, null);
             });
             element.addEventListener('contextmenu', event => {
-                if (activeSound?.hold != null) event.preventDefault();
+                if (activeSound?.hold != null || heldKeys.size) event.preventDefault();
             });
         }
 
         function releaseInput(source, cancel = false) {
+            releaseLiveKey(source);
             if (source == null || activeSound?.hold !== source) return;
             if (audioCtx.state === 'suspended') audioCtx.resume();
             releaseSound(cancel);
@@ -1222,11 +1378,13 @@
         window.addEventListener('keyup', event => releaseInput(event.key));
         document.addEventListener('focusout', () => {
             if (typeof activeSound?.hold === 'string') releaseSound();
+            releaseLiveKey(' ');
+            releaseLiveKey('Enter');
         });
-        window.addEventListener('blur', stopAllGuitarNotes);
-        window.addEventListener('pagehide', stopAllGuitarNotes);
+        window.addEventListener('blur', resetPerformance);
+        window.addEventListener('pagehide', resetPerformance);
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) stopAllGuitarNotes();
+            if (document.hidden) resetPerformance();
         });
 
         // 지판 위 드래그로 슬라이드, 벤딩, 비브라토를 연주합니다.
@@ -1242,7 +1400,12 @@
             const newFret = fretAtClientX(activeDrag.fretCells, event.clientX);
             const bendCents = Math.min(300, Math.abs(activeDrag.startY - event.clientY) * 2);
             const now = audioCtx.currentTime;
-            const baseFreq = midiToFrequency(openStringMidi[activeDrag.stringIdx] + newFret);
+            const midi = openStringMidi[activeDrag.stringIdx] + newFret;
+            if (activeSound.notes[0] !== midi) {
+                activeSound.notes[0] = midi;
+                paintPlayedNotes();
+            }
+            const baseFreq = midiToFrequency(midi);
             for (const { voice, ratio } of activeSound.pitches) {
                 voice.frequency.setTargetAtTime(baseFreq * ratio, now, .05);
                 voice.detune.setTargetAtTime(bendCents, now, .02);
@@ -1529,6 +1692,7 @@
             tabs.forEach((tab, index) => {
                 tab.addEventListener('click', () => selectTab(tab));
                 tab.addEventListener('keydown', event => {
+                    if (event.code.startsWith('Numpad')) return;
                     const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
                     if (target === undefined) return;
                     event.preventDefault();
@@ -2121,6 +2285,7 @@
                     stateSetter(btn.dataset.val);
                     if (btnClass === 'view-btn') {
                         refreshViewModeOnly();
+                        paintPlayedNotes();
                         return;
                     }
                     updateAndShow();
@@ -2141,7 +2306,180 @@
         setupOptionButtons('view-btn', val => selectedViewOpt = val);
         setupOptionButtons('chord-quality-btn', val => selectedChordQualityOpt = val);
 
+        // 피아노의 한 건반과 지판의 여러 위치를 실제 음높이(MIDI)로 연결합니다.
+        const piano = document.getElementById('piano');
+        const pianoKeys = new Map();
+        const fretPositions = new Map();
+        let litPitches = new Set();
+        let keypadScale = [];
+        let keypadShift = 0;
+
+        function noteWithOctave(name, midi) {
+            const octave = Math.floor(midi / 12) - 1 + (name === 'Cb' ? 1 : name === 'B#' ? -1 : 0);
+            return musicSpelling(name) + octave;
+        }
+
+        function updatePianoScale() {
+            // 펜타토닉이나 코드 폼에서도 키패드에는 현재 조의 7개 도수를 모두 둡니다.
+            const intervals = Object.values(scaleIntervals[currentScale.includes('Minor') ? 'Minor Scale' : 'Major Scale']);
+            const base = displayedChords.map(chord => chord.midi[0]);
+            // 3개 음역에서 지판으로 연주할 수 있는 음이 가장 많고 가운데 도에 가까운 위치를 고릅니다.
+            function playableCount(offset) {
+                let count = 0;
+                for (const note of base) {
+                    for (const shift of [-12, 0, 12]) {
+                        if (fretPositions.has(note + offset + shift)) count++;
+                    }
+                }
+                return count;
+            }
+            const low = playableCount(0), high = playableCount(12);
+            const offset = high > low || (high === low && base[0] < 54) ? 12 : 0;
+            keypadScale = base.map((midi, i) => ({
+                midi: midi + offset, name: displayedChords[i].root, interval: intervals[i]
+            }));
+            showKeypadRange(keypadShift);
+        }
+
+        function showKeypadRange(shift) {
+            keypadShift = shift;
+            if (!keypadScale.length) return;
+            for (const key of pianoKeys.values()) delete key.dataset.degree;
+            for (const note of keypadScale) {
+                pianoKeys.get(note.midi + shift).dataset.degree = note.interval;
+            }
+            const pitch = note => noteWithOctave(note.name, note.midi + shift);
+            document.getElementById('key-range').textContent = pitch(keypadScale[0]) + '–' + pitch(keypadScale[6]);
+            document.getElementById('key-down').classList.toggle('shifted', shift < 0);
+            document.getElementById('key-up').classList.toggle('shifted', shift > 0);
+            // 건반이 한 화면에 들어오지 않으면 사용 중인 도수만 가로로 맞춥니다.
+            const scroll = piano.parentElement;
+            if (scroll.scrollWidth <= scroll.clientWidth) return;
+            const first = pianoKeys.get(keypadScale[0].midi + shift);
+            const last = pianoKeys.get(keypadScale[6].midi + shift);
+            const left = first.offsetLeft - first.offsetWidth / 2;
+            const right = last.offsetLeft + last.offsetWidth;
+            if (left < scroll.scrollLeft || right > scroll.scrollLeft + scroll.clientWidth) {
+                scroll.scrollLeft = (left + right - scroll.clientWidth) / 2;
+            }
+        }
+
+        function paintPlayedNotes() {
+            const pitches = new Set();
+            if (activeSound && (!activeSound.fret || activeSound.hold != null)) {
+                for (const midi of activeSound.notes) pitches.add(midi);
+            }
+            for (const sound of heldKeys.values()) pitches.add(sound.notes[0]);
+            for (const midi of litPitches) {
+                if (pitches.has(midi)) continue;
+                pianoKeys.get(midi)?.setAttribute('aria-pressed', 'false');
+                for (const cell of fretPositions.get(midi) || []) delete cell.dataset.playing;
+            }
+            for (const midi of pitches) {
+                pianoKeys.get(midi)?.setAttribute('aria-pressed', 'true');
+                const scaleNote = keypadScale.find(note => note.midi % 12 === midi % 12);
+                const label = scaleNote && selectedViewOpt === 'INTERVAL' ? scaleNote.interval :
+                    musicSpelling(scaleNote?.name || chromaticScale[midi % 12]);
+                for (const cell of fretPositions.get(midi) || []) {
+                    const marker = cell.querySelector('.note-marker');
+                    cell.dataset.playing = marker.textContent || label;
+                }
+            }
+            litPitches = pitches;
+        }
+
+        function revealFret(midi) {
+            const positions = fretPositions.get(midi);
+            if (!positions) return;
+            const wrap = fretboardEl.parentElement;
+            if (wrap.scrollWidth <= wrap.clientWidth) return;
+            const viewport = wrap.getBoundingClientRect();
+            let nearest = Infinity;
+            for (const cell of positions) {
+                const rect = cell.getBoundingClientRect();
+                if (rect.left >= viewport.left && rect.right <= viewport.right) return;
+                const distance = rect.left < viewport.left ? rect.left - viewport.left : rect.right - viewport.right;
+                if (Math.abs(distance) < Math.abs(nearest)) nearest = distance;
+            }
+            wrap.scrollLeft += nearest + Math.sign(nearest) * 12;
+        }
+
+        function keypadOffset(event) {
+            // 일부 환경에서 Shift + NumLock 숫자는 End, PageDown 등의 키 이름으로 들어옵니다.
+            const nav = ['End', 'ArrowDown', 'PageDown', 'ArrowLeft', 'Clear', 'ArrowRight', 'Home'];
+            const inverted = /^Numpad[1-7]$/.test(event.code) && event.getModifierState?.('NumLock') &&
+                event.key === nav[Number(event.code.slice(-1)) - 1];
+            return (event.shiftKey || inverted ? 12 : 0) - (event.ctrlKey ? 12 : 0);
+        }
+
+        function initPiano() {
+            let whiteIndex = 0;
+            for (let midi = 36; midi <= 95; midi++) {
+                const name = chromaticScale[midi % 12];
+                const black = name.includes('#');
+                const key = document.createElement('button');
+                key.type = 'button';
+                key.className = 'piano-key ' + (black ? 'piano-black' : 'piano-white');
+                key.style.setProperty('--position', whiteIndex);
+                if (!black) whiteIndex++;
+                key.dataset.midi = midi;
+                key.tabIndex = midi === 60 ? 0 : -1;
+                const label = noteWithOctave(name, midi);
+                const both = black ? label + ' / ' + noteWithOctave(chromaticScaleFlats[midi % 12], midi) : label;
+                key.title = both + ' · ' + midiToFrequency(midi).toFixed(2) + ' Hz';
+                key.setAttribute('aria-label', both);
+                key.setAttribute('aria-pressed', 'false');
+                if (name === 'C' || midi === 95) {
+                    const caption = document.createElement('small');
+                    caption.textContent = label;
+                    key.append(caption);
+                }
+                pianoKeys.set(midi, key);
+                piano.append(key);
+            }
+            bindSoundControl(piano, (key, hold) => {
+                const midi = Number(key.dataset.midi);
+                if (hold == null) playPreview([midi], key);
+                else pressLiveKey(hold, midi);
+            }, true);
+            // 탭 한 번으로 진입하고 화살표로 건반을 이동합니다.
+            piano.addEventListener('focusin', event => {
+                for (const key of pianoKeys.values()) key.tabIndex = key === event.target ? 0 : -1;
+            });
+            piano.addEventListener('keydown', event => {
+                if (event.code.startsWith('Numpad')) return;
+                const midi = Number(event.target.dataset.midi);
+                const next = { ArrowLeft: midi - 1, ArrowRight: midi + 1, Home: 36, End: 95 }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                pianoKeys.get(next)?.focus();
+            });
+
+            window.addEventListener('keydown', event => {
+                if (event.defaultPrevented || event.isComposing || event.altKey || event.metaKey) return;
+                if (event.target.isContentEditable || event.target.closest?.('input:not([type=range]), select, textarea')) return;
+                const digit = /^Numpad([1-7])$/.exec(event.code);
+                if (!digit && event.key !== 'Control' && event.key !== 'Shift') return;
+                const shift = keypadOffset(event);
+                if (keypadShift !== shift) showKeypadRange(shift);
+                if (!digit) return;
+                event.preventDefault();
+                if (event.repeat || heldKeys.has(event.code)) return;
+                pressLiveKey(event.code, keypadScale[Number(digit[1]) - 1].midi + shift);
+            });
+            window.addEventListener('keyup', event => {
+                // 누른 뒤 보조키를 먼저 놓아도 처음 누른 물리 키의 음을 종료합니다.
+                if (/^Numpad[1-7]$/.test(event.code)) releaseLiveKey(event.code);
+                if (event.key === 'Control' || event.key === 'Shift') {
+                    const shift = keypadOffset(event);
+                    if (keypadShift !== shift) showKeypadRange(shift);
+                }
+            });
+            window.addEventListener('resize', () => showKeypadRange(keypadShift));
+        }
+
         function initFretboard() {
+            fretPositions.clear();
             fretboardEl.innerHTML = '';
             let headerRow = "<tr><th>줄 \\ 프렛</th>";
             for (let i = 0; i <= 24; i++) { 
@@ -2165,6 +2503,9 @@
 
                 for (let f = 0; f <= 24; f++) { 
                     let cell = document.createElement("td");
+                    const midi = openStringMidi[s] + f;
+                    if (!fretPositions.has(midi)) fretPositions.set(midi, []);
+                    fretPositions.get(midi).push(cell);
                     cell.dataset.s = s;
                     cell.dataset.f = f;
                     cell.dataset.note = stringsNotes[s][f]; 
@@ -2663,13 +3004,15 @@
                 drawSingleFormAnswersOnBoard();
             }
 
-            updateBottomPanels(); 
+            updateBottomPanels();
+            updatePianoScale();
         }
 
         restoreTuning();
         rebuildTuningNotes();
         initSettings();
         initSoundControls();
+        initPiano();
         initTuningControls();
         initFretboard();
         updateAndShow(); 
