@@ -131,14 +131,21 @@
         .correct-marker, .all-mode-marker { display: block !important; background-color: #2ecc71; }
         .correct-marker.root-marker, .all-mode-marker.root-marker { background-color: #f1c40f !important; }
 
-        #fretboard.octave-on .note-marker {
-            background: #e7fff7; color: #101820; font-weight: 800; font-size: 1.04rem;
-            box-shadow: inset 0 0 0 1px #ffffffd9, 0 0 0 2px #10171ee6;
+        /* 경계는 독립된 선으로 그려 지판, 줄, 음표의 크기와 색을 유지합니다. */
+        #fretboard td.octave-right::before, #fretboard td.octave-bottom::after {
+            content: ""; position: absolute; pointer-events: none; z-index: 2;
+            border-color: #ffbc53; border-style: solid; border-width: 0;
         }
-        #fretboard.octave-on .note-marker.root-marker {
-            background: #ffd340 !important;
-            box-shadow: inset 0 0 0 1px #ffeb9d, 0 0 0 2px #10171ee6;
+        #fretboard td.octave-right::before {
+            top: -1px; bottom: -1px; right: -3px; border-right-width: 2px;
         }
+        #fretboard td.octave-bottom::after {
+            left: -2px; right: -2px; bottom: -1px; border-bottom-width: 2px;
+        }
+        #fretboard td[data-f="0"].octave-right::before { right: -4px; }
+        #fretboard td[data-f="0"].octave-bottom::after { left: 0; right: -3px; }
+        #fretboard td[data-f="1"].octave-bottom::after { left: -3px; }
+        #fretboard .fret-marker { z-index: 3; }
 
         .connection-line {
             position: absolute; top: 50%; left: 50%; height: 10px; background-color: #000000;
@@ -257,7 +264,7 @@
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             background: #333; line-height: 1.45; min-height: 54px;
         }
-        .sevenths .chord-play { -webkit-touch-callout: none; touch-action: none; }
+        .diatonic-table button, #fretboard td[data-f] { -webkit-touch-callout: none; }
         .diatonic-num::before {
             content: ""; display: inline-block; margin-right: 5px; vertical-align: 1px;
             border: 0.31em solid transparent; border-right: 0; border-left: 0.48em solid currentColor;
@@ -378,7 +385,7 @@
         .settings-heading [role="tab"]:hover { color: white; }
         .settings-heading [role="tab"][aria-selected="true"] { color: #ffba50; border-color: #f39c12; }
         #close-settings { padding: 0; font-size: 1.35rem; line-height: 1; width: 34px; height: 34px; }
-        .root-btn.is-playing { box-shadow: 0 0 0 2px #ffdf7f; }
+        .opt-btn.is-playing { box-shadow: 0 0 0 2px #ffdf7f; }
         .tuning-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .tuning-title { color: #ddd; font-size: 0.9rem; font-weight: bold; }
         .tuning-panel select {
@@ -523,7 +530,7 @@
                         <button class="opt-btn view-btn active" data-val="INTERVAL">1, 2, 3</button>
                         <button class="opt-btn view-btn" data-val="NOTE">A, B, C</button>
                         <button id="btn-form-hl" class="opt-btn" hidden>🖍️ 폼 배경 OFF</button>
-                        <button id="btn-octave-hl" class="opt-btn">🌈 옥타브 OFF</button>
+                        <button id="btn-octave-hl" class="opt-btn">옥타브 OFF</button>
                     </div>
                 </div>
                 <div class="tuning-panel" id="tuning-options" role="tabpanel" aria-labelledby="tuning-tab" hidden>
@@ -614,7 +621,6 @@
         let openStringMidi = [...standardOpenStringMidi];
         let selectedTuningId = 'standard';
         let tuningPrefersFlats = false;
-        let referenceNoteTimer = null;
 
         function midiToFrequency(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
@@ -625,7 +631,6 @@
 
         // --- Web Audio API 사운드 엔진 ---
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const activeOscillators = {};
 
         let openStringFreqs = openStringMidi.map(midiToFrequency);
 
@@ -653,66 +658,70 @@
         distortion.connect(cabFilter);
         cabFilter.connect(audioCtx.destination);
 
-        function playGuitarNote(stringIdx, fret) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            stopGuitarNote(stringIdx, fret);
-            
+        const MIN_PLAY_SECONDS = 1;
+        const previewHarmonics = [1, 0.43, 0.24, 0.12, 0.07];
+        let activeSound = null;
+        let activeDrag = null;
+
+        // 짧게 누르면 시작 후 1초, 길게 누르면 손을 뗀 시점부터 소리를 줄입니다.
+        // 다른 음을 시작하거나 포커스를 잃을 때는 대기 중인 감쇠 예약도 취소합니다.
+        function releaseSound(interrupt = false) {
+            const sound = activeSound;
+            if (!sound) return;
+            activeDrag = null;
+            sound.hold = null;
+            const now = audioCtx.currentTime;
+            const end = interrupt ? now : Math.max(now, sound.start + MIN_PLAY_SECONDS);
+            const fade = interrupt ? 0.007 : 0.026;
+            const gain = sound.output.gain;
+            if (interrupt) {
+                const level = gain.value;
+                gain.cancelScheduledValues(now);
+                gain.setValueAtTime(level, now);
+                sound.button?.classList.remove('is-playing');
+                activeSound = null;
+            }
+            gain.setTargetAtTime(0, end, fade);
+            for (const voice of sound.voices) voice.stop(end + fade * 7);
+        }
+
+        function stopAllGuitarNotes() {
+            releaseSound(true);
+        }
+
+        function startSound(voices, output, button, hold, start) {
+            const sound = { voices, output, button, hold, start };
+            activeSound = sound;
+            button?.classList.add('is-playing');
+            voices[0].onended = () => {
+                output.disconnect();
+                if (activeSound !== sound) return;
+                button?.classList.remove('is-playing');
+                activeSound = null;
+            };
+            for (const voice of voices) voice.start(start);
+            if (hold == null) releaseSound();
+        }
+
+        function playGuitarNote(stringIdx, fret, hold, referenceButton = null) {
+            stopAllGuitarNotes();
+            if (audioCtx.state !== 'running') audioCtx.resume();
             const freq = midiToFrequency(openStringMidi[stringIdx] + fret);
-            
-            let osc1 = audioCtx.createOscillator();
-            let osc2 = audioCtx.createOscillator();
+            const start = audioCtx.currentTime;
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
             osc1.type = 'sawtooth';
             osc2.type = 'square';
-            osc2.detune.value = 5; 
-            
-            let gainNode = audioCtx.createGain();
-            
-            osc1.connect(gainNode);
-            osc2.connect(gainNode);
-            gainNode.connect(distortion);
-            
-            let now = audioCtx.currentTime;
-            gainNode.gain.setValueAtTime(0, now);
-            gainNode.gain.linearRampToValueAtTime(0.6, now + 0.02); 
-            gainNode.gain.exponentialRampToValueAtTime(0.3, now + 0.5); 
-            
-            osc1.frequency.setValueAtTime(freq, now);
-            osc2.frequency.setValueAtTime(freq, now);
-            osc1.start(now);
-            osc2.start(now);
-            
-            let key = `${stringIdx}-${fret}`;
-            activeOscillators[key] = { osc1, osc2, gainNode };
-        }
-
-        function stopGuitarNote(stringIdx, fret) {
-            let key = `${stringIdx}-${fret}`;
-            if (activeOscillators[key]) {
-                let now = audioCtx.currentTime;
-                let { osc1, osc2, gainNode } = activeOscillators[key];
-                
-                gainNode.gain.cancelScheduledValues(now);
-                gainNode.gain.setValueAtTime(gainNode.gain.value, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15); 
-                
-                osc1.stop(now + 0.15);
-                osc2.stop(now + 0.15);
-                delete activeOscillators[key];
-            }
-        }
-
-        // 코드와 구성음은 지판의 디스토션을 거치지 않고 각각의 배음을 감쇠시킵니다.
-        const previewHarmonics = [1, 0.43, 0.24, 0.12, 0.07];
-        let activePreview = null;
-
-        function stopPreview(release = 0.007) {
-            if (!activePreview) return;
-            const { output, voices, button } = activePreview;
-            activePreview = null;
-            button.classList.remove('is-playing');
-            const now = audioCtx.currentTime;
-            output.gain.setTargetAtTime(0, now, release);
-            voices.forEach(voice => voice.stop(now + 6 * release));
+            osc1.frequency.value = osc2.frequency.value = freq;
+            osc2.detune.value = referenceButton ? 0 : 5;
+            const output = audioCtx.createGain();
+            osc1.connect(output);
+            osc2.connect(output);
+            output.connect(distortion);
+            output.gain.setValueAtTime(0, start);
+            output.gain.linearRampToValueAtTime(0.6, start + 0.02);
+            output.gain.exponentialRampToValueAtTime(0.3, start + 0.5);
+            startSound([osc1, osc2], output, referenceButton, hold, start);
         }
 
         function playPreview(midiNotes, button, hold = null) {
@@ -723,61 +732,70 @@
             output.connect(audioCtx.destination);
             const start = audioCtx.currentTime;
             const voices = [];
-            const preview = { output, voices, button, hold };
-            activePreview = preview;
-            button.classList.add('is-playing');
-
-            midiNotes.forEach((midi, index) => {
-                // 누른 화음은 짧게 눌러도 네 음이 모두 들리도록 동시에 시작합니다.
-                const onset = hold ? start : start + index * 0.022;
+            for (const midi of midiNotes) {
                 const fundamental = midiToFrequency(midi);
                 previewHarmonics.forEach((level, h) => {
                     const oscillator = audioCtx.createOscillator();
                     const envelope = audioCtx.createGain();
-                    const end = onset + 1.9 / Math.sqrt(h + 1);
                     oscillator.frequency.value = fundamental * (h + 1);
-                    envelope.gain.setValueAtTime(0, onset);
-                    envelope.gain.linearRampToValueAtTime(level, onset + 0.004);
-                    if (hold) {
-                        envelope.gain.exponentialRampToValueAtTime(level * 0.42 / Math.sqrt(h + 1), onset + 0.22);
-                    } else {
-                        envelope.gain.exponentialRampToValueAtTime(level * 0.001, end);
-                    }
+                    envelope.gain.setValueAtTime(0, start);
+                    envelope.gain.linearRampToValueAtTime(level, start + 0.004);
+                    envelope.gain.exponentialRampToValueAtTime(level * 0.42 / Math.sqrt(h + 1), start + 0.22);
                     oscillator.connect(envelope).connect(output);
-                    if (index === midiNotes.length - 1 && h === 0) {
-                        oscillator.onended = () => {
-                            output.disconnect();
-                            if (activePreview !== preview) return;
-                            button.classList.remove('is-playing');
-                            activePreview = null;
-                        };
-                    }
-                    oscillator.start(onset);
-                    if (!hold) oscillator.stop(end);
                     voices.push(oscillator);
                 });
+            }
+            startSound(voices, output, button, hold, start);
+        }
+
+        function pressPointer(event, target) {
+            if (event.isTrusted) target.setPointerCapture(event.pointerId);
+        }
+
+        // 화음표는 구성음 버튼을 다시 만들기 때문에 상위 요소에 한 번만 연결합니다.
+        function bindSoundControl(element, play) {
+            element.addEventListener('pointerdown', event => {
+                const button = event.target.closest('button');
+                if (!button || event.button !== 0 || !event.isPrimary) return;
+                pressPointer(event, button);
+                play(button, event.pointerId);
+            });
+            element.addEventListener('keydown', event => {
+                const button = event.target.closest('button');
+                if (!button || ![' ', 'Enter'].includes(event.key)) return;
+                event.preventDefault();
+                if (!event.repeat) play(button, event.key);
+            });
+            element.addEventListener('click', event => {
+                // 포인터로 누른 뒤 발생하는 click에서는 같은 음을 다시 시작하지 않습니다.
+                const button = event.target.closest('button');
+                if (button && event.detail === 0) play(button, null);
+            });
+            element.addEventListener('contextmenu', event => {
+                if (activeSound?.hold != null) event.preventDefault();
             });
         }
 
-        // --- 마우스 드래그 상호작용 (벤딩, 슬라이드, 비브라토) ---
-        let activeDrag = null;
-
-        function stopAllGuitarNotes() {
-            stopPreview();
-            clearTimeout(referenceNoteTimer);
-            referenceNoteTimer = null;
-            Object.keys(activeOscillators).forEach(key => {
-                const [stringIdx, fret] = key.split('-').map(Number);
-                stopGuitarNote(stringIdx, fret);
-            });
-            activeDrag = null;
+        function releaseInput(source, cancel = false) {
+            if (source == null || activeSound?.hold !== source) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            releaseSound(cancel);
         }
+        window.addEventListener('pointerup', event => releaseInput(event.pointerId));
+        for (const type of ['pointercancel', 'lostpointercapture']) {
+            window.addEventListener(type, event => releaseInput(event.pointerId, true));
+        }
+        window.addEventListener('keyup', event => releaseInput(event.key));
+        document.addEventListener('focusout', () => {
+            if (typeof activeSound?.hold === 'string') releaseSound();
+        });
         window.addEventListener('blur', stopAllGuitarNotes);
         window.addEventListener('pagehide', stopAllGuitarNotes);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) stopAllGuitarNotes();
         });
 
+        // 지판 위 드래그로 슬라이드, 벤딩, 비브라토를 연주합니다.
         function fretAtClientX(fretCells, clientX) {
             for (const cell of fretCells) {
                 if (clientX < cell.getBoundingClientRect().right) return Number(cell.dataset.f);
@@ -785,37 +803,19 @@
             return Number(fretCells[fretCells.length - 1].dataset.f);
         }
 
-        window.addEventListener('mousemove', function(e) {
-            if(!activeDrag) return;
-
-            const newFret = fretAtClientX(activeDrag.fretCells, e.clientX);
-            const deltaY = Math.abs(activeDrag.startY - e.clientY);
-
-            let bendCents = (deltaY / 50) * 100;
-            if(bendCents > 300) bendCents = 300; 
-
-            let key = `${activeDrag.stringIdx}-${activeDrag.startFret}`;
-            if(activeOscillators[key]) {
-                let now = audioCtx.currentTime;
-                let { osc1, osc2 } = activeOscillators[key];
-                
-                const baseFreq = midiToFrequency(openStringMidi[activeDrag.stringIdx] + newFret);
-                osc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
-                osc2.frequency.setTargetAtTime(baseFreq, now, 0.05);
-
-                osc1.detune.setTargetAtTime(bendCents, now, 0.02);
-                osc2.detune.setTargetAtTime(bendCents + 5, now, 0.02);
-            }
+        window.addEventListener('pointermove', event => {
+            if (!activeDrag || activeSound?.hold !== event.pointerId) return;
+            const newFret = fretAtClientX(activeDrag.fretCells, event.clientX);
+            const bendCents = Math.min(300, Math.abs(activeDrag.startY - event.clientY) * 2);
+            const now = audioCtx.currentTime;
+            const [osc1, osc2] = activeSound.voices;
+            const baseFreq = midiToFrequency(openStringMidi[activeDrag.stringIdx] + newFret);
+            osc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
+            osc2.frequency.setTargetAtTime(baseFreq, now, 0.05);
+            osc1.detune.setTargetAtTime(bendCents, now, 0.02);
+            osc2.detune.setTargetAtTime(bendCents + 5, now, 0.02);
         });
 
-        window.addEventListener('mouseup', function(e) {
-            if(e.button !== 0) return;
-            if(activeDrag) {
-                stopGuitarNote(activeDrag.stringIdx, activeDrag.startFret);
-                activeDrag = null;
-            }
-        });
-        // -----------------------------
 
         const chromaticScale = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
         let openStrings = [];
@@ -827,14 +827,6 @@
             stringsNotes = openStringMidi.map(midi =>
                 Array.from({ length: 25 }, (_, fret) => chromaticScale[(midi + fret) % 12]));
         }
-
-        const octaveColorArray = [
-            "rgba(243, 156, 18, 0.24)", // Orange
-            "rgba(52, 152, 219, 0.24)", // Blue
-            "rgba(46, 204, 113, 0.24)", // Green
-            "rgba(155, 89, 182, 0.24)", // Purple
-            "rgba(233, 30, 99, 0.24)"   // Pink
-        ];
 
         const scaleIntervals = {
             "Major Pentatonic": { 0: "1", 2: "2", 4: "3", 7: "5", 9: "6" },
@@ -1218,12 +1210,7 @@
                 playButton.type = 'button';
                 playButton.className = 'opt-btn';
                 playButton.textContent = '▶ 기준음';
-                playButton.addEventListener('click', () => {
-                    stopAllGuitarNotes();
-                    playGuitarNote(s, 0);
-                    activeOscillators[`${s}-0`].osc2.detune.value = 0;
-                    referenceNoteTimer = setTimeout(() => stopGuitarNote(s, 0), 900);
-                });
+                bindSoundControl(playButton, (button, hold) => playGuitarNote(s, 0, hold, button));
                 card.append(label, stringSelect, frequency, playButton);
                 container.appendChild(card);
             }
@@ -1301,7 +1288,7 @@
                     button.type = 'button';
                     button.className = 'cof-slice ' + (minor ? 'cof-minor' : 'cof-major');
                     button.dataset.note = note;
-                    button.addEventListener('click', () => selectCircleKey(button.dataset.key, minor));
+                    bindSoundControl(button, (key, hold) => selectCircleKey(key.dataset.key, minor, hold));
                     place(button, i, minor ? 22.4 : 34);
                 });
             });
@@ -1316,7 +1303,7 @@
                 alias.type = 'button';
                 alias.className = 'cof-alias';
                 alias.id = 'alias-' + note;
-                alias.addEventListener('click', () => selectCircleKey(alias.dataset.key, false));
+                bindSoundControl(alias, (key, hold) => selectCircleKey(key.dataset.key, false, hold));
                 place(alias, i, 43.5, 6.4);
             });
         }
@@ -1335,7 +1322,7 @@
             alias.title = `${musicSpelling(label)} 장조와 소리가 같은 ${musicSpelling(alternate)} 장조 선택`;
         }
 
-        function selectCircleKey(note, minor) {
+        function selectCircleKey(note, minor, hold) {
             selectedRootOpt = note[0];
             selectedAccidentalOpt = note.slice(1);
             selectedScaleOpt = (minor ? 'Minor' : 'Major')
@@ -1348,7 +1335,7 @@
                 setActiveButton('chord-quality-btn', selectedChordQualityOpt);
             }
             updateAndShow();
-            playDiatonic(0);
+            playDiatonic(0, null, hold);
         }
 
         function getCOFRoot(root, isMinor) {
@@ -1420,20 +1407,20 @@
             if (tone === null) {
                 playPreview(midi, row.querySelector('.chord-play'), hold);
             } else {
-                playPreview([midi[tone]], row.querySelectorAll('.tone-play')[tone]);
+                playPreview([midi[tone]], row.querySelectorAll('.tone-play')[tone], hold);
             }
         }
 
-        function previewRoot() {
+        function previewRoot(hold) {
             if (selectedTypeOpt !== 'CHORD') {
-                playDiatonic(0);
+                playDiatonic(0, null, hold);
                 return;
             }
             // 코드 폼의 7, minor 등은 현재 조의 으뜸화음과 다를 수 있습니다.
             const rootMidi = displayedChords[0].midi[0];
             const notes = chordQualityIntervals[selectedChordQualityOpt].map(interval =>
                 rootMidi + chordIntervalSemitones[interval]);
-            playPreview(notes, document.querySelector('.root-btn.active'));
+            playPreview(notes, document.querySelector('.root-btn.active'), hold);
         }
 
         function renderDiatonicChords() {
@@ -1482,7 +1469,7 @@
                 return `<tr data-degree="${degree}">
                     <th scope="row" class="code-cell">
                         <button type="button" class="chord-play" aria-label="${name} 코드 듣기"
-                                title="${name} 듣기 · ${chord.tones.join(' – ')}${four ? ' · 누르는 동안 재생' : ''}">
+                                title="${name} 듣기 · ${chord.tones.join(' – ')} · 최소 1초, 길게 누르면 계속 재생">
                             <span class="diatonic-num">${chord.degree}</span>
                             <span class="diatonic-chord">${chord.root}<small>${chord.suffix}</small></span>
                         </button>
@@ -1512,47 +1499,15 @@
                 </div>`;
         }
 
-        const chordDisplay = document.getElementById('diatonic-chords-display');
-        const heldChordSelector = '.sevenths .chord-play';
-        function releaseChord(source) {
-            if (activePreview?.hold === source) stopPreview(0.026);
-        }
-        chordDisplay.addEventListener('pointerdown', event => {
-            const button = event.target.closest(heldChordSelector);
-            if (!button || event.button !== 0 || !event.isPrimary) return;
-            if (event.isTrusted) button.setPointerCapture(event.pointerId);
-            playDiatonic(Number(button.closest('tr').dataset.degree), null, event.pointerId);
-        });
-        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-            window.addEventListener(type, event => releaseChord(event.pointerId));
-        }
-        chordDisplay.addEventListener('contextmenu', event => {
-            if (activePreview?.hold != null && event.target.closest(heldChordSelector)) event.preventDefault();
-        });
-        chordDisplay.addEventListener('keydown', event => {
-            const button = event.target.closest(heldChordSelector);
-            if (!button || ![' ', 'Enter'].includes(event.key)) return;
-            event.preventDefault();
-            if (!event.repeat) playDiatonic(Number(button.closest('tr').dataset.degree), null, event.key);
-        });
-        window.addEventListener('keyup', event => releaseChord(event.key));
-        chordDisplay.addEventListener('focusout', event => {
-            if (activePreview?.button === event.target && typeof activePreview.hold === 'string') stopPreview();
-        });
-        chordDisplay.addEventListener('click', event => {
-            const button = event.target.closest('button');
-            if (!button) return;
-            // 실제 포인터 입력은 이미 눌렀을 때 연주했습니다. 보조기기의 단일 클릭은 유지합니다.
-            if (button.matches(heldChordSelector) && event.detail > 0) return;
+        bindSoundControl(document.getElementById('diatonic-chords-display'), (button, hold) => {
             const degree = Number(button.closest('tr').dataset.degree);
-            playDiatonic(degree, button.hasAttribute('data-tone') ? Number(button.dataset.tone) : null);
+            const tone = button.hasAttribute('data-tone') ? Number(button.dataset.tone) : null;
+            playDiatonic(degree, tone, hold);
         });
-        document.querySelectorAll('.diatonic-toggle button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                diatonicSize = Number(btn.dataset.size);
-                renderDiatonicChords();
-                playDiatonic(lastDiatonicDegree);
-            });
+        bindSoundControl(document.querySelector('.diatonic-toggle'), (button, hold) => {
+            diatonicSize = Number(button.dataset.size);
+            renderDiatonicChords();
+            playDiatonic(lastDiatonicDegree, null, hold);
         });
 
         function updateBottomPanels() {
@@ -1576,15 +1531,6 @@
                 button.setAttribute('aria-pressed', String(active));
             });
             renderDiatonicChords();
-        }
-
-        function getRelativeOctaveColor(stringIdx, fret, rootNote) {
-            const rootOffsetFromE = (chromaticScale.indexOf(rootNote) - chromaticScale.indexOf("E") + 12) % 12;
-            let P = (openStringMidi[stringIdx] - 40 + fret) - rootOffsetFromE;
-            let relativeOctave = Math.floor(P / 12);
-            let colorIndex = (relativeOctave + 1) % octaveColorArray.length;
-            if (colorIndex < 0) colorIndex += octaveColorArray.length;
-            return octaveColorArray[colorIndex];
         }
 
         function showNoteList(notes) {
@@ -1733,17 +1679,22 @@
         function setupOptionButtons(btnClass, stateSetter) {
             document.querySelectorAll(`.${btnClass}`).forEach(btn => {
                 btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
-                btn.addEventListener('click', () => {
+                const degree = btnClass === 'degree-btn' && btn.dataset.val !== 'ALL';
+                const rootOrChord = ['root-btn', 'acc-btn', 'chord-quality-btn'].includes(btnClass);
+                const select = (button, hold) => {
                     if (btn.closest('[hidden]')) return;
                     setActiveButton(btnClass, btn.dataset.val);
                     stateSetter(btn.dataset.val);
-                    if(btnClass === 'view-btn') {
+                    if (btnClass === 'view-btn') {
                         refreshViewModeOnly();
-                    } else {
-                        updateAndShow();
-                        if (btnClass === 'root-btn' || btnClass === 'acc-btn') previewRoot();
+                        return;
                     }
-                });
+                    updateAndShow();
+                    if (rootOrChord) previewRoot(hold);
+                    if (degree) playDiatonic(Number(btn.dataset.val) - 1, 0, hold);
+                };
+                if (rootOrChord || degree) bindSoundControl(btn, select);
+                else btn.addEventListener('click', select);
             });
         }
 
@@ -1809,17 +1760,15 @@
                     noteMarker.className = "note-marker";
                     cell.appendChild(noteMarker);
 
-                    cell.addEventListener("mousedown", function(e) {
-                        if(e.button !== 0) return; 
-                        stopAllGuitarNotes();
-                        
+                    cell.addEventListener('pointerdown', event => {
+                        if (event.button !== 0 || !event.isPrimary) return;
+                        pressPointer(event, cell);
+                        playGuitarNote(s, f, event.pointerId);
                         activeDrag = {
                             fretCells: row.querySelectorAll('td[data-f]'),
-                            startY: e.clientY,
-                            stringIdx: s,
-                            startFret: f
+                            startY: event.clientY,
+                            stringIdx: s
                         };
-                        playGuitarNote(s, f);
                     });
 
                     row.appendChild(cell);
@@ -1951,17 +1900,15 @@
 
         function applyOctaveHighlighter() {
             const enabled = isOctaveHighlighterOn && selectedTypeOpt !== 'CHORD';
-            fretboardEl.classList.toggle('octave-on', enabled);
-            if (!enabled) return;
-            let rootForFretboard = flatToSharp[currentRoot] || currentRoot;
-            for (let s = 0; s < 6; s++) {
-                for (let f = 0; f <= 24; f++) {
-                    let cell = document.querySelector(`td[data-s='${s}'][data-f='${f}']`);
-                    if (cell && !cell.classList.contains("string-name")) {
-                        let color = getRelativeOctaveColor(s, f, rootForFretboard);
-                        cell.style.backgroundColor = color;
-                    }
-                }
+            const root = chromaticScale.indexOf(flatToSharp[currentRoot] || currentRoot);
+            // 근음에서 다음 근음 직전까지 한 옥타브로 묶고 서로 다른 두 칸의 경계만 표시합니다.
+            const octave = (s, fret) => Math.floor((openStringMidi[s] + fret - root) / 12);
+            for (const cell of fretboardEl.querySelectorAll('td[data-f]')) {
+                const s = Number(cell.dataset.s);
+                const f = Number(cell.dataset.f);
+                const current = octave(s, f);
+                cell.classList.toggle('octave-right', enabled && f < 24 && current !== octave(s, f + 1));
+                cell.classList.toggle('octave-bottom', enabled && s < 5 && current !== octave(s + 1, f));
             }
         }
 
@@ -2241,7 +2188,7 @@
         }
 
         function updateAndShow() {
-            stopPreview();
+            stopAllGuitarNotes();
             clearBoard();
             updateOptionsUI();
 
