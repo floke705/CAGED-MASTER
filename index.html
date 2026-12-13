@@ -336,6 +336,20 @@
         .degree-english { color: #b6c2cc; display: block; font-size: 0.94em; }
         .quality-name { white-space: normal; text-wrap: balance; }
         .quality-abbr { font-weight: 700; }
+        /* 색은 화성적 기능에만 사용하고 음계상 명칭은 같은 글자색으로 읽습니다. */
+        .diatonic-table td.function-cell {
+            flex-direction: column; align-items: center; gap: 3px; padding-block: 5px;
+            border-radius: 6px; line-height: 1.2; font-weight: 600;
+        }
+        .function-cell strong { font-size: 1.18em; font-weight: 800; }
+        .function-cell span { font-size: .9em; }
+        .function-cell.primary { color: #fff; }
+        .function-cell.primary[data-function="T"]  { background: #166642; }
+        .function-cell.primary[data-function="SD"] { background: #254ca6; }
+        .function-cell.primary[data-function="D"]  { background: #a21843; }
+        .function-cell.substitute[data-function="T"]  { background: #aff2cd; color: #115438; }
+        .function-cell.substitute[data-function="SD"] { background: #b8dafe; color: #183c80; }
+        .function-cell.substitute[data-function="D"]  { background: #ffc6d1; color: #801734; }
         .diatonic-legend {
             display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 6px 14px;
             border-top: 1px solid #414141; padding-top: 12px; margin: 12px 0 0;
@@ -366,6 +380,7 @@
             .diatonic-table .name-cell {
                 height: 52px; flex-direction: column; gap: 3px; border-top: 1px solid #393939;
             }
+            .diatonic-table .function-cell { height: 54px; }
             .diatonic-table thead th { font-size: 0.84rem; color: #bcc6cd; }
         }
         @media (min-width: 840px) and (max-width: 1400px) {
@@ -387,9 +402,11 @@
             .diatonic-chord { font-size: 1.06em; }
             .diatonic-num { font-size: 0.8em; }
             .chord-meta { font-size: 0.8rem; line-height: 1.35; }
-            .quality-name { grid-column: 1 / 3; }
-            .quality-abbr { grid-column: 3; }
-            .name-cell { grid-column: 4 / -1; }
+            .quality-name { grid-column: 1; }
+            .quality-abbr { grid-column: 2; }
+            .name-cell { grid-column: 3 / 5; }
+            .function-cell { grid-column: 5; }
+            .diatonic-table th.function-cell { white-space: normal; word-break: keep-all; }
             .diatonic-table thead .chord-meta { font-size: 0.76rem; color: #b6c2cc; font-weight: 700; }
             .diatonic-table tbody td.chord-meta { min-height: 36px; display: flex; flex-direction: column; justify-content: center; }
             .diatonic-legend { border: 0; padding: 0; font-size: 0.77rem; }
@@ -603,15 +620,14 @@
         #fretboard.accompanying:not(.chord-view) td[data-role="1"] .note-marker {
             background-color: #ffd064; color: #382400;
         }
-        /* 조성의 으뜸음은 현재 화음의 근음보다 우선합니다. */
+        /* 코드 도수에서는 현재 화음만 기준으로 삼습니다. */
         #fretboard.accompanying:not(.chord-view) td[data-tonic] .note-marker,
-        #fretboard.accompanying.chord-view td[data-tonic]::before,
-        #fretboard.accompanying td[data-tonic][data-playing]::after {
+        #fretboard.accompanying:not(.chord-view) td[data-tonic][data-playing]::after {
             background-color: #ff6363; color: #340c10; font-weight: 800;
         }
-        /* 코드 밖에 있는 으뜸음에는 코드 도수 대신 음이름을 씁니다. */
-        #fretboard.accompanying.chord-view td[data-tonic][data-role=""]::before {
-            content: attr(data-tonic); width: 31px; height: 31px;
+        #fretboard.accompanying.chord-view td[data-playing=""]::after {
+            width: 12px; height: 12px; background: #bfcbd1;
+            box-shadow: 0 0 0 2px #171716, 0 0 0 4px #fff;
         }
         #fretboard td.chosen-note:not([data-playing]) .note-marker,
         #fretboard.chord-view td.chosen-note[data-role]::before { outline: 2px solid #f5f6f7; outline-offset: 2px; }
@@ -796,19 +812,6 @@
             display: grid; place-items: center; font-size: 3.05cqw; color: #092822;
         }
         .cof-slice.cof-minor[data-sounding]:not(.active)::after { font-size: 2.8cqw; }
-        .diatonic-table td.name-cell {
-            background: var(--function-bg); box-shadow: inset 0 -3px var(--function-line);
-            border-radius: 5px; border-top: 0; padding-block: 5px; line-height: 1.25;
-        }
-        .name-cell[data-function="T"]   { --function-bg: #175c43; --function-line: #40ce8d; }
-        .name-cell[data-function="SD"]  { --function-bg: #24568c; --function-line: #54a9ff; }
-        .name-cell[data-function="D"]   { --function-bg: #894153; --function-line: #ff8097; }
-        .name-cell[data-function="T"].substitute  { --function-bg: #9ceacc; --function-line: #4ac79b; --ink: #113d31; }
-        .name-cell[data-function="SD"].substitute { --function-bg: #acd9ff; --function-line: #64affe; --ink: #103959; }
-        .name-cell[data-function="D"].substitute  { --function-bg: #ffb9c9; --function-line: #eb7e98; --ink: #642038; }
-        .name-cell[data-function] .degree-english { color: #e4ebf0; }
-        .name-cell.substitute .degree-name, .name-cell.substitute .degree-english { color: var(--ink); }
-        .name-cell.substitute .degree-english { font-weight: 600; }
         #practice #metronome { display: inline-flex; align-items: center; gap: 8px; }
         #metronome small { font-size: .8rem; font-variant-numeric: tabular-nums; color: #b6c4ca; }
         #practice #metronome[aria-pressed="true"] { background: #213c35; color: var(--mint); border-color: #43826e; }
@@ -2318,18 +2321,38 @@
             '1': '근음', '♭3': '단3도', '3': '장3도', '♭5': '감5도',
             '5': '완전5도', '♭7': '단7도', '7': '장7도'
         };
-        // 도수별 기능을 비교하는 학습용 색 구분입니다. 실제 기능은 조성과 진행에 따라 달라집니다.
-        const functionGroups = ['T', 'SD', 'T', 'SD', 'D', 'T', 'D'];
-        const functionLabels = { T: '안정', SD: '이동', D: '긴장' };
-        function nameCellAttributes(degree, minor) {
-            const group = functionGroups[degree];
-            const primary = [0, 3, 4].includes(degree);
-            const { root, scaleDegree } = displayedChords[degree];
+        function degreeHint({ root, scaleDegree }, minor) {
             const key = musicSpelling(currentRoot) + (minor ? ' 자연단음계' : ' 장음계');
-            const distance = degree === 6 ? '다음 으뜸음까지 ' + (minor ? '온음' : '반음') : scaleIntervalNames[scaleDegree];
-            const colorHint = functionLabels[group] + ' · ' + (primary ? '대표화음' : '대리화음');
-            const hint = `${key} · ${musicSpelling(root)} (${scaleDegree}) · ${distance}\n색상 구분 · ${colorHint}`;
-            return `class="chord-meta name-cell ${primary ? 'primary' : 'substitute'}" data-function="${group}" title="${hint}"`;
+            const distance = scaleDegree.endsWith('7') ? '다음 으뜸음까지 ' + (minor ? '온음' : '반음') : scaleIntervalNames[scaleDegree];
+            return `${key} · ${musicSpelling(root)} (${scaleDegree}) · ${distance}`;
+        }
+
+        // 조성별 기본 기능을 표시합니다. 자연단음계는 재즈 화성의 분류를 따릅니다.
+        const functionGroups = {
+            major: ['T', 'SD', 'T', 'SD', 'D', 'T',  'D'],
+            minor: ['T', 'SD', 'T', 'SD', 'D', 'SD', 'SD']
+        };
+        const functionNames = { T: '토닉', SD: '서브도미넌트', D: '도미넌트' };
+        function functionCell(degree, minor) {
+            const group = functionGroups[minor ? 'minor' : 'major'][degree];
+            const primary = [0, 3, 4].includes(degree);
+            const labels = {
+                T: primary ? '안정·해결' : '안정 계열',
+                SD: '이동',
+                D: minor ? '약한 긴장' : '긴장'
+            };
+            const chord = displayedChords[degree];
+            let hint = `${functionNames[group]} · ${primary ? '대표화음' : '대리화음'}`;
+            if (minor && degree === 4) {
+                hint += `\n${chordLabel(chord)}에는 이끎음이 없어 ${musicSpelling(chord.root)}7보다 으뜸화음으로 향하는 힘이 약합니다.`;
+            } else if (minor && degree === 6) {
+                const target = chordLabel(displayedChords[2]);
+                hint += `\n${chordLabel(chord)}의 성질은 Dominant 7입니다. ${chordLabel(chord)} → ${target}에서는 ${target}의 딸림화음으로도 쓰입니다.`;
+            }
+            return `<td class="chord-meta function-cell ${primary ? 'primary' : 'substitute'}"
+                        data-function="${group}" title="${hint}">
+                        <strong>${group}</strong><span>${labels[group]}</span>
+                    </td>`;
         }
 
         const toneSlots = ['root', 'third', 'fifth', 'seventh'];
@@ -2358,8 +2381,10 @@
                 const positions = [i, i + 2, i + 4, i + 6];
                 const quality = majorKeySevenths[(i + (isMinor ? 5 : 0)) % 7];
                 const type = diatonicTypes[quality];
-                const numeral = type.lower ? romanDegrees[i].toLowerCase() : romanDegrees[i];
                 const scaleDegree = scale[steps[i]];
+                // 지판과 동일하게 같은 으뜸음의 장음계를 기준으로 ♭III·♭VI·♭VII를 적습니다.
+                const numeral = (scaleDegree.startsWith('♭') ? '♭' : '') +
+                    (type.lower ? romanDegrees[i].toLowerCase() : romanDegrees[i]);
                 const midi = positions.map(p => tonic + steps[p % 7] + 12 * Math.floor(p / 7));
                 const intervals = midi.map(pitch => intervalBySemitones[pitch - midi[0]]);
                 return {
@@ -2438,10 +2463,11 @@
                 const details = `
                     <td class="chord-meta quality-name">${chord.qualityName}</td>
                     <td class="chord-meta quality-abbr">${chord.suffix}</td>
-                    <td ${nameCellAttributes(degree, minor)}>
+                    <td class="chord-meta name-cell" title="${degreeHint(chord, minor)}">
                         <span class="degree-name">${lowered}${korean}</span>
                         <span class="degree-english">${english}</span>
-                    </td>`;
+                    </td>
+                    ${functionCell(degree, minor)}`;
                 return `<tr data-degree="${degree}">
                     <th scope="row" class="code-cell">
                         <button type="button" class="chord-play" aria-label="${name} 코드 듣기"
@@ -2465,6 +2491,8 @@
                         <th scope="col" class="chord-meta quality-name">코드 성질</th>
                         <th scope="col" class="chord-meta quality-abbr">약어</th>
                         <th scope="col" class="chord-meta name-cell">음계상 명칭</th>
+                        <th scope="col" class="chord-meta function-cell"
+                            title="현재 조의 기본 분류입니다. 화성적 기능은 앞뒤 화음에 따라 달라질 수 있습니다.">화성적 기능</th>
                     </tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
@@ -2776,9 +2804,12 @@
                 const scaleNote = scalePitch(midi);
                 const name = musicSpelling(scaleNote?.name || chromaticScale[midi % 12]);
                 const label = scaleNote && selectedViewOpt === 'INTERVAL' ? scaleNote.interval : name;
+                // 반주 중 코드 밖의 음을 직접 누르면 글자 없이 누름 표시만 남깁니다.
+                const role = selectedViewOpt === 'CHORD_TONES'
+                    ? chordDegree(midi) || (progression.playing ? '' : name)
+                    : null;
                 for (const cell of fretPositions.get(midi) || []) {
-                    cell.dataset.playing = selectedViewOpt === 'CHORD_TONES' ? chordDegree(midi) || name :
-                        cell.querySelector('.note-marker').textContent || label;
+                    cell.dataset.playing = role ?? (cell.querySelector('.note-marker').textContent || label);
                 }
             }
             litPitches = pitches;
@@ -3540,8 +3571,7 @@
                 for (const cell of cells) {
                     if (interval || scaleNote) cell.dataset.role = interval || '';
                     else delete cell.dataset.role;
-                    if (scaleNote?.interval === '1') cell.dataset.tonic = musicSpelling(scaleNote.name);
-                    else delete cell.dataset.tonic;
+                    cell.toggleAttribute('data-tonic', !chordView && scaleNote?.interval === '1');
                 }
             }
             for (const [midi, key] of pianoKeys) {
