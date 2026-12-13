@@ -304,8 +304,6 @@
             margin-bottom: 14px;
         }
         #diatonic-key { font-size: 1.1em; }
-        .diatonic-toggle { display: flex; gap: 6px; }
-        .diatonic-toggle button { margin: 0; min-height: 38px; }
         .diatonic-table { width: 100%; border-spacing: 0; font-weight: bold; white-space: nowrap; }
         .diatonic-table thead, .diatonic-num { font-size: 0.9em; color: #bdc3c7; }
         .diatonic-table td, .diatonic-table th { padding: 0; }
@@ -380,13 +378,11 @@
             .bottom-card { padding: 14px; }
             .bottom-card h3 { font-size: 1.1rem; text-wrap: balance; }
             .diatonic-toolbar { font-size: 0.9rem; margin-bottom: 8px; }
-            .diatonic-toggle button { padding: 8px 10px; }
             .diatonic-table, .diatonic-table thead, .diatonic-table tbody { display: block; }
             .diatonic-table tr {
                 display: grid; grid-template-columns: minmax(76px, 1.4fr) repeat(4, minmax(0, 1fr));
                 align-items: center; row-gap: 4px; border-bottom: 1px solid #454545; padding: 6px 0;
             }
-            .diatonic-table.triads tr { grid-template-columns: minmax(76px, 1.4fr) repeat(3, minmax(0, 1fr)); }
             .diatonic-table .tone-play { min-height: 52px; }
             .diatonic-chord { font-size: 1.06em; }
             .diatonic-num { font-size: 0.8em; }
@@ -410,7 +406,6 @@
         @media (max-width: 360px) {
             .diatonic-table { font-size: 0.84rem; }
             .chord-meta, .diatonic-table .quality-abbr { font-size: 0.67rem; }
-            .diatonic-toggle button { padding: 6px; }
             #diatonic-key { font-size: 0.95rem; }
         }
 
@@ -672,7 +667,6 @@
         #bars > span select { border-radius: 5px 0 0 5px; }
         #bars > span button { border-left: 0; border-radius: 0 5px 5px 0; padding: 3px 9px; font-size: 1rem; }
         #bars > span button:disabled { cursor: default; opacity: .45; }
-        .diatonic-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
         #compare-toggle { min-height: 38px; font-size: .9rem; font-weight: 700; }
         .diatonic-table .chord-play[aria-pressed="true"] { background: #423924; box-shadow: inset 0 0 0 1.5px #c39748; }
         .diatonic-table tr.selected { background: #2b2b27; }
@@ -734,7 +728,6 @@
             #practice #sequence { order: 1; flex-basis: 100%; }
             #sequence button { min-width: 44px; padding-inline: 6px; }
             .transport { margin-left: auto; }
-            .diatonic-tools { gap: 6px; }
             #compare-toggle { font-size: .83rem; padding: 6px 8px; }
             #practice .progression-row, #practice .harmony-row, #sequence-editor { padding: 8px 10px; gap: 7px; }
             #practice button { font-size: .85rem; }
@@ -781,10 +774,12 @@
         .name-cell[data-function="T"]   { --function-bg: #175c43; --function-line: #40ce8d; }
         .name-cell[data-function="SD"]  { --function-bg: #24568c; --function-line: #54a9ff; }
         .name-cell[data-function="D"]   { --function-bg: #894153; --function-line: #ff8097; }
-        .name-cell[data-function="T"].substitute  { --function-bg: #293f36; --function-line: #8cbaa4; }
-        .name-cell[data-function="SD"].substitute { --function-bg: #2a3c51; --function-line: #8eb5db; }
-        .name-cell[data-function="D"].substitute  { --function-bg: #4a333a; --function-line: #d296a5; }
+        .name-cell[data-function="T"].substitute  { --function-bg: #9ceacc; --function-line: #4ac79b; --ink: #113d31; }
+        .name-cell[data-function="SD"].substitute { --function-bg: #acd9ff; --function-line: #64affe; --ink: #103959; }
+        .name-cell[data-function="D"].substitute  { --function-bg: #ffb9c9; --function-line: #eb7e98; --ink: #642038; }
         .name-cell[data-function] .degree-english { color: #e4ebf0; }
+        .name-cell.substitute .degree-name, .name-cell.substitute .degree-english { color: var(--ink); }
+        .name-cell.substitute .degree-english { font-weight: 600; }
         #practice #metronome { display: inline-flex; align-items: center; gap: 8px; }
         #metronome small { font-size: .8rem; font-variant-numeric: tabular-nums; color: #b6c4ca; }
         #practice #metronome[aria-pressed="true"] { background: #213c35; color: var(--mint); border-color: #43826e; }
@@ -794,10 +789,9 @@
         .beat.lit { background: var(--mint); box-shadow: 0 0 6px #56e9c99c; }
         .beat:first-child.lit { background: var(--gold); box-shadow: 0 0 7px #ffcf669c; }
         #practice .preset-tools { display: flex; flex: none; align-items: center; gap: 6px; max-width: 100%; }
-        #practice #sequence-preset { min-width: 16.5rem; max-width: 360px; text-overflow: ellipsis; }
         #practice #save-pattern:not(:disabled) { border-color: #487861; color: var(--mint); background: #243a32; }
         #practice #delete-pattern:not(:disabled) { color: #ffadba; border-color: #985769; }
-        #practice .preset-tools button:disabled, #sequence-preset:disabled { opacity: .6; cursor: default; }
+        #practice .preset-tools button:disabled { opacity: .6; cursor: default; }
         #pattern-status { font-size: .8rem; color: #b5c6cb; }
         #pattern-status:empty { display: none; }
         #bars select, #sequence-preset { font-family: 'Segoe UI', 'DejaVu Sans', sans-serif; }
@@ -811,10 +805,83 @@
             #practice #sequence { order: 0; flex: 1 1 160px; }
             #practice .transport { width: 100%; justify-content: space-between; }
             #practice #metronome { gap: 6px; }
-            #practice #sequence-preset { min-width: 0; width: 100%; max-width: none; }
+            .diatonic-table td.name-cell { padding-inline: 3px; }
+        }
+        /* 음악 진행 선택. 즐겨찾기와 연습 예시를 분리합니다. */
+        #practice #sequence-preset {
+            position: relative; text-align: left; overflow: hidden; text-overflow: ellipsis;
+            width: 16.5rem; padding: 6px 30px 6px 10px; min-height: 36px;
+        }
+        #sequence-preset::after {
+            position: absolute; top: 39%; right: 12px; content: ""; width: 6px; height: 6px;
+            border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg);
+        }
+        #practice #sequence-preset[aria-expanded="true"] { border-color: #dcac50; color: var(--gold); }
+        #sequence-preset[aria-expanded="true"]::after { top: 45%; transform: rotate(225deg); }
+        #pattern-menu {
+            position: fixed; z-index: 150; width: min(536px, 100vw - 28px); box-sizing: border-box;
+            background: #202428; border: 1px solid #555f66; border-radius: 10px;
+            box-shadow: 0 8px 30px #0009; overflow-y: auto; overscroll-behavior: contain;
+            text-align: left; outline: none; scrollbar-color: #69747c #24282c; scrollbar-width: thin;
+        }
+        .pattern-heading {
+            position: sticky; top: 0; z-index: 1; color: var(--mint); background: #293438;
+            padding: 9px 14px; font-size: .86rem; line-height: 1.3; font-weight: 700;
+        }
+        .favorites .pattern-heading { color: var(--gold); background: #383127; }
+        .pattern-empty, .pattern-mode { color: #bdc8d0; padding: 11px 14px; font-weight: 500; font-size: .83rem; }
+        .pattern-mode { border-top: 1px solid #3d4247; }
+        #practice #pattern-menu button {
+            display: flex; justify-content: space-between; align-items: center; gap: 5px 14px;
+            background: transparent; width: 100%; text-align: left; padding: 9px 14px;
+            white-space: normal; border: none; border-radius: 0; border-bottom: 1px solid #343a3e;
+            line-height: 1.4; word-break: keep-all;
+        }
+        #practice #pattern-menu button[aria-selected="true"] {
+            background: #393223; box-shadow: inset 3px 0 var(--gold);
+        }
+        #practice #pattern-menu button:hover, #practice #pattern-menu button:focus-visible {
+            background: #344149; outline-offset: -2px;
+        }
+        .pattern-info { flex: 1 1 auto; }
+        .pattern-info b { color: #f2f5f6; font-size: .92rem; }
+        .pattern-info small { display: block; margin-top: 2px; color: #b2c3ce; font-size: .78rem; font-weight: 500; }
+        .pattern-degrees {
+            flex: none; max-width: 49%; color: #b3f6df; font-size: .87rem;
+            font-family: 'Segoe UI','DejaVu Sans',sans-serif; font-weight: 700; text-align: right; text-wrap: balance;
+        }
+        .favorites .pattern-degrees { max-width: 100%; text-align: left; color: #f6e5c4; }
+        [aria-selected="true"] > .pattern-degrees { color: var(--gold); }
+        @media (max-width: 740px) {
+            #practice #sequence-preset { width: 100%; min-width: 0; }
             #practice .preset-tools { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 5px; width: 100%; }
             #practice .preset-tools button { padding-inline: 7px; }
-            .diatonic-table td.name-cell { padding-inline: 3px; }
+        }
+        @media (max-width: 550px) {
+            #practice #pattern-menu button { flex-direction: column; align-items: flex-start; padding: 9px 12px; }
+            .pattern-degrees { text-align: left; max-width: 100%; font-size: .83rem; }
+        }
+
+        /* 열린 비교표에서 실제로 누르고 있는 건반만 가로로 표시합니다. */
+        .comparison { position: relative; isolation: isolate; --key-line: #8edfff; }
+        .comparison .tone-play { z-index: 1; }
+        .comparison .tone-play.key-down {
+            color: #082438; background: #ccf3ff; box-shadow: inset 0 0 0 2px #63d7ff, 0 0 8px #62d8ff5c;
+        }
+        .comparison .root-tone.key-down { background: #ffe7ad; color: #291c00; }
+        .pitch-band {
+            position: absolute; left: 0; right: 0; height: var(--step);
+            bottom: calc(22px + (var(--span) - var(--row)) * var(--step));
+            transform: translateY(50%); pointer-events: none; background: #4cc8ff55;
+            box-shadow: inset 0 1px #74dbffba, inset 0 -1px #74dbffba;
+        }
+        .pitch-axis .pitch-rail > .key-down {
+            background: var(--key-line); color: #071f2c; border-radius: 4px; height: var(--step);
+        }
+        .pitch-axis .pitch-rail > .key-down small { color: #153f50; }
+        .pitch-axis .pitch-rail > [data-fold] small { display: none; }
+        .pitch-axis .pitch-rail > [data-fold]::after {
+            content: attr(data-fold); color: #154c67; font-size: .85em; font-weight: 700;
         }
         @media (max-width: 475px) {
             #practice .preset-tools { grid-template-columns: 1fr auto auto; }
@@ -998,9 +1065,10 @@
         <div id="sequence-editor" hidden>
             <div class="preset-tools">
                 <label for="sequence-preset">프리셋</label>
-                <select id="sequence-preset"></select>
-                <button type="button" id="save-pattern" title="현재 진행을 프리셋으로 저장">저장</button>
-                <button type="button" id="delete-pattern" title="선택한 프리셋 삭제" disabled>삭제</button>
+                <button type="button" id="sequence-preset" aria-expanded="false" aria-haspopup="listbox" aria-controls="pattern-menu">직접 구성</button>
+                <div id="pattern-menu" role="listbox" aria-label="코드 진행 프리셋" tabindex="-1" hidden></div>
+                <button type="button" id="save-pattern" title="현재 진행을 즐겨찾기에 저장">저장</button>
+                <button type="button" id="delete-pattern" title="현재 진행을 즐겨찾기에서 삭제" disabled>삭제</button>
             </div>
             <div id="bars" role="group" aria-label="마디별 코드"></div>
             <button id="add-bar" type="button">＋ 마디 추가</button>
@@ -1026,16 +1094,10 @@
             </div>
         </section>
         <section class="bottom-card diatonic-panel" id="diatonic" aria-labelledby="diatonic-title">
-            <h3 id="diatonic-title"></h3>
+            <h3 id="diatonic-title">[ 다이아토닉 4화음 (Seventh Chords) ]</h3>
             <div class="diatonic-toolbar">
                 <strong id="diatonic-key"></strong>
-                <div class="diatonic-tools">
-                    <button type="button" class="disclosure" id="compare-toggle" aria-expanded="false" aria-controls="diatonic-chords-display">음정 비교표</button>
-                    <div class="diatonic-toggle" role="group" aria-label="다이아토닉 화음 선택">
-                        <button type="button" class="opt-btn" data-size="3" aria-controls="diatonic-chords-display">3화음</button>
-                        <button type="button" class="opt-btn" data-size="4" aria-controls="diatonic-chords-display">4화음</button>
-                    </div>
-                </div>
+                <button type="button" class="disclosure" id="compare-toggle" aria-expanded="false" aria-controls="diatonic-chords-display">음정 비교표</button>
             </div>
             <div id="diatonic-chords-display"></div>
         </section>
@@ -1566,9 +1628,10 @@
             return sound;
         }
 
-        function startSound(midiNotes, button, hold, fret) {
+        function startSound(midiNotes, button, hold, fret, harmony = null) {
             stopAllGuitarNotes();
             activeSound = createSound(midiNotes, button, hold, fret, limiter);
+            activeSound.harmony = harmony;
             button?.classList.add('is-playing');
             paintPlayedNotes();
             if (hold == null) releaseSound();
@@ -2180,7 +2243,7 @@
             setActiveButton('acc-btn', selectedAccidentalOpt);
             setActiveButton('scale-btn', selectedScaleOpt);
             if (selectedTypeOpt === 'CHORD') {
-                selectedChordQualityOpt = (minor ? 'minor' : 'Major') + (diatonicSize === 4 ? '7' : '');
+                selectedChordQualityOpt = minor ? 'minor7' : 'Major7';
                 setActiveButton('chord-quality-btn', selectedChordQualityOpt);
             }
             updateAndShow();
@@ -2200,10 +2263,10 @@
         // 자연단음계는 나란한 장조의 vi부터 같은 화음이 이어집니다.
         const majorKeySevenths = ['M7', 'm7', 'm7', 'M7', '7', 'm7', 'm7♭5'];
         const diatonicTypes = {
-            'M7':   { triad: '',    roman7: 'M7', name: 'Major 7' },
-            'm7':   { triad: 'm',   roman7: '7',  name: 'Minor 7' },
-            '7':    { triad: '',    roman7: '7',  name: 'Dominant 7' },
-            'm7♭5': { triad: 'dim', roman7: 'ø7', name: 'Half Diminished 7' }
+            'M7':   { lower: false, roman7: 'M7', name: 'Major 7' },
+            'm7':   { lower: true,  roman7: '7',  name: 'Minor 7' },
+            '7':    { lower: false, roman7: '7',  name: 'Dominant 7' },
+            'm7♭5': { lower: true,  roman7: 'ø7', name: 'Half Diminished 7' }
         };
         const degreeNames = [
             ['으뜸음', 'Tonic'], ['웃으뜸음', 'Supertonic'], ['가온음', 'Mediant'],
@@ -2230,30 +2293,28 @@
 
         const toneSlots = ['root', 'third', 'fifth', 'seventh'];
         const romanDegrees = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-        let diatonicSize = 4;
         let lastDiatonicDegree = 0;
         let displayedChords = [];
 
-        function getDiatonicChords(notes, isMinor, size) {
+        function getDiatonicChords(notes, isMinor) {
             // 지판과 같은 음정표로 3도씩 쌓고, 다음 옥타브로 넘어가는 음은 12반음 올립니다.
             const tonic = 48 + chromaticScale.indexOf(flatToSharp[notes[0]] || notes[0]);
             const steps = Object.keys(scaleIntervals[isMinor ? 'Minor Scale' : 'Major Scale']).map(Number);
             return notes.map((root, i) => {
-                const positions = Array.from({ length: size }, (_, n) => i + 2 * n);
+                const positions = [i, i + 2, i + 4, i + 6];
                 const quality = majorKeySevenths[(i + (isMinor ? 5 : 0)) % 7];
                 const type = diatonicTypes[quality];
-                const numeral = type.triad ? romanDegrees[i].toLowerCase() : romanDegrees[i];
-                const triadSign = type.triad === 'dim' ? '°' : '';
+                const numeral = type.lower ? romanDegrees[i].toLowerCase() : romanDegrees[i];
                 const midi = positions.map(p => tonic + steps[p % 7] + 12 * Math.floor(p / 7));
                 const intervals = midi.map(pitch => intervalBySemitones[pitch - midi[0]]);
                 return {
                     root,
-                    degree: numeral + (size === 4 ? type.roman7 : triadSign),
-                    suffix: size === 4 ? quality : type.triad,
+                    degree: numeral + type.roman7,
+                    suffix: quality,
                     tones: positions.map(p => notes[p % 7]),
                     midi,
                     intervals,
-                    qualityName: size === 4 ? type.name : null,
+                    qualityName: type.name,
                     degreeName: isMinor && i === 6 ? ['아래으뜸음', 'Subtonic'] : degreeNames[i]
                 };
             });
@@ -2266,7 +2327,7 @@
             showHarmony(degree);
             const midi = displayedChords[degree].midi;
             if (tone === null) {
-                playPreview(midi, row.querySelector('.chord-play'), hold);
+                startSound(midi, row.querySelector('.chord-play'), hold, false, displayedChords[degree]);
             } else {
                 trackPitch(midi[tone]);
                 playPreview([midi[tone]], row.querySelector(`[data-tone="${tone}"]`), hold);
@@ -2289,25 +2350,16 @@
             const minor = currentScale.includes('Minor');
             const spelled = scaleSpellings[minor ? 'Minor' : 'Major'][currentRoot];
             const key = `${currentRoot} ${minor ? 'Natural Minor' : 'Major'}`;
-            const four = diatonicSize === 4;
             const keyLabel = document.getElementById('diatonic-key');
             if (keyLabel.textContent !== key) lastDiatonicDegree = 0;
             keyLabel.textContent = key;
-            document.getElementById('diatonic-title').textContent = four
-                ? '[ 다이아토닉 4화음 (Seventh Chords) ]' : '[ 다이아토닉 3화음 (Triads) ]';
-            document.querySelectorAll('.diatonic-toggle button').forEach(btn => {
-                const active = Number(btn.dataset.size) === diatonicSize;
-                btn.classList.toggle('active', active);
-                btn.setAttribute('aria-pressed', String(active));
-            });
-
             const target = document.getElementById('diatonic-chords-display');
             if (!spelled) {
                 target.textContent = '해당 조표의 구성음 데이터가 존재하지 않습니다.';
                 return;
             }
 
-            displayedChords = getDiatonicChords(spelled, minor, diatonicSize);
+            displayedChords = getDiatonicChords(spelled, minor);
             updateSoundPreviews();
             renderSequence();
             if (comparisonOpen) {
@@ -2327,13 +2379,13 @@
                     </td>`;
                 }).join('');
                 const [korean, english] = chord.degreeName;
-                const details = four ? `
+                const details = `
                     <td class="chord-meta quality-name">${chord.qualityName}</td>
                     <td class="chord-meta quality-abbr">${chord.suffix}</td>
                     <td ${nameCellAttributes(degree, minor)}>
                         <span class="degree-name">${korean}</span>
                         <span class="degree-english">${english}</span>
-                    </td>` : '';
+                    </td>`;
                 return `<tr data-degree="${degree}">
                     <th scope="row" class="code-cell">
                         <button type="button" class="chord-play" aria-label="${name} 코드 듣기"
@@ -2347,23 +2399,23 @@
                 </tr>`;
             }).join('');
             target.innerHTML = `
-                <table class="diatonic-table ${four ? 'sevenths' : 'triads'}" aria-label="${key} 다이아토닉 ${diatonicSize}화음">
+                <table class="diatonic-table" aria-label="${key} 다이아토닉 4화음">
                     <thead><tr>
                         <th scope="col" class="code-cell">코드</th>
                         <th scope="col" class="root-cell">근음</th>
                         <th scope="col" class="third-cell">3도</th>
                         <th scope="col" class="fifth-cell">5도</th>
-                        ${four ? `<th scope="col" class="seventh-cell">7도</th>
+                        <th scope="col" class="seventh-cell">7도</th>
                         <th scope="col" class="chord-meta quality-name">코드 성질</th>
                         <th scope="col" class="chord-meta quality-abbr">약어</th>
-                        <th scope="col" class="chord-meta name-cell">음계상 명칭</th>` : ''}
+                        <th scope="col" class="chord-meta name-cell">음계상 명칭</th>
                     </tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
                 <div class="diatonic-legend">
                     <span>(3) 장3도 · (♭3) 단3도</span>
                     <span>(5) 완전5도 · (♭5) 감5도</span>
-                    ${four ? '<span>(7) 장7도 · (♭7) 단7도</span>' : ''}
+                    <span>(7) 장7도 · (♭7) 단7도</span>
                 </div>`;
         }
 
@@ -2371,12 +2423,6 @@
             const degree = Number(button.closest('[data-degree]').dataset.degree);
             const tone = button.hasAttribute('data-tone') ? Number(button.dataset.tone) : null;
             playDiatonic(degree, tone, hold);
-        });
-        bindSoundControl(document.querySelector('.diatonic-toggle'), (button, hold) => {
-            stopSequence();
-            diatonicSize = Number(button.dataset.size);
-            renderDiatonicChords();
-            playDiatonic(lastDiatonicDegree, null, hold);
         });
 
         function updateBottomPanels() {
@@ -2678,6 +2724,8 @@
                 }
             }
             litPitches = pitches;
+            showCircleChord(progression.playing ? displayedChords[lastDiatonicDegree] : activeSound?.harmony);
+            paintComparisonKeys();
         }
 
         function revealFret(midi) {
@@ -3356,17 +3404,20 @@
         // 조표 선택은 고정하고, 재생 중인 화음의 근음과 3도 성질로 바깥·안쪽 위치를 찾습니다.
         const circleNow = document.getElementById('cof-now');
         const circleKeys = document.querySelectorAll('.cof-slice');
-        function showCircleChord(chord) {
-            circleNow.hidden = !progression.playing;
-            circleNow.textContent = progression.playing ? chordLabel(chord) : '';
-            const minorThird = chord.intervals[1] === '♭3';
+        let circleChord = null;
+        function showCircleChord(chord = null) {
+            if (circleChord === chord) return;
+            circleChord = chord;
+            circleNow.hidden = !chord;
+            circleNow.textContent = chord ? chordLabel(chord) : '';
+            const minorThird = chord?.intervals[1] === '♭3';
             for (const button of circleKeys) {
                 const note = button.dataset.note;
                 const pc = chromaticScale.indexOf(flatToSharp[note] || note);
-                const current = progression.playing && pc === chord.midi[0] % 12 &&
+                const current = chord && pc === chord.midi[0] % 12 &&
                     minorThird === button.classList.contains('cof-minor');
                 if (current) {
-                    const suffix = chord.suffix === 'm7♭5' ? 'ø7' : chord.suffix === 'dim' ? '°' : chord.suffix;
+                    const suffix = chord.suffix === 'm7♭5' ? 'ø7' : chord.suffix;
                     button.dataset.sounding = musicSpelling(chord.root) + suffix;
                     button.setAttribute('aria-current', 'true');
                 } else {
@@ -3381,7 +3432,6 @@
             const chord = displayedChords[degree];
             if (!chord) return;
             lastDiatonicDegree = degree;
-            showCircleChord(chord);
             document.getElementById('current-chord').textContent = chordLabel(chord);
             document.getElementById('current-tones').textContent = chord.tones.map(musicSpelling).join(' ');
             chordDisplay.querySelectorAll('[data-degree]').forEach(column => {
@@ -3412,18 +3462,49 @@
             paintPlayedNotes();
         }
 
+        // 실제 음높이를 우선합니다. 표 밖이면 같은 음의 가장 가까운 행에 실제 옥타브도 표시합니다.
+        function paintComparisonKeys() {
+            if (!comparisonOpen) return;
+            const down = new Map();
+            const first = displayedChords[0].midi[0];
+            const last = displayedChords[6].midi[3];
+            for (const sound of heldKeys.values()) {
+                const midi = sound.notes[0];
+                const note = scalePitch(midi);
+                if (!note) continue;
+                let row = midi;
+                while (row < first) row += 12;
+                while (row > last) row -= 12;
+                const actual = row === midi ? '' : (row < midi ? '↑' : '↓') + noteWithOctave(note.name, midi);
+                down.set(row, actual || down.get(row) || '');
+            }
+            for (const el of chordDisplay.querySelectorAll('[data-pitch]')) {
+                const pitch = Number(el.dataset.pitch);
+                const on = down.has(pitch);
+                if (el.classList.contains('pitch-band')) {
+                    el.hidden = !on;
+                    continue;
+                }
+                el.classList.toggle('key-down', on);
+                if (!el.classList.contains('pitch-label')) continue;
+                if (down.get(pitch)) el.dataset.fold = down.get(pitch);
+                else delete el.dataset.fold;
+            }
+        }
+
         // 표의 세로 위치는 실제 반음 수로, 왼쪽 도수는 현재 조의 으뜸음을 기준으로 계산합니다.
         function renderComparison() {
             const minor = currentScale.includes('Minor');
             const intervals = scaleIntervals[minor ? 'Minor Scale' : 'Major Scale'];
             const first = displayedChords[0].midi[0];
-            const last = displayedChords[6].midi[diatonicSize - 1];
-            let axis = '';
+            const last = displayedChords[6].midi[3];
+            let axis = '', bands = '';
             for (let midi = last; midi >= first; midi--) {
                 const offset = (midi - first) % 12;
                 if (!intervals[offset]) continue;
                 const note = displayedChords.find(chord => chord.midi[0] === first + offset);
-                axis += `<span style="--row:${last-midi}"><small>${intervals[offset]}</small>${noteWithOctave(note.root, midi)}</span>`;
+                bands += `<div class="pitch-band" aria-hidden="true" data-pitch="${midi}" style="--row:${last-midi}" hidden></div>`;
+                axis += `<span class="pitch-label" data-pitch="${midi}" style="--row:${last-midi}"><small>${intervals[offset]}</small>${noteWithOctave(note.root, midi)}</span>`;
             }
             const columns = displayedChords.map((chord, degree) => {
                 const name = chordLabel(chord);
@@ -3432,7 +3513,7 @@
                     const note = musicSpelling(chord.tones[i]);
                     const label = `${name}의 ${intervalNames[interval]} ${noteWithOctave(chord.tones[i], midi)} 듣기`;
                     return `<button type="button" class="tone-play ${toneSlots[i]}-tone" data-tone="${i}"
-                        style="--row:${last - midi}" aria-label="${label}" title="${label}">
+                        data-pitch="${midi}" style="--row:${last - midi}" aria-label="${label}" title="${label}">
                         <span>${note}</span><span>${interval}</span></button>`;
                 }).join('');
                 return `<div class="compare-column" data-degree="${degree}">
@@ -3441,9 +3522,9 @@
                     </button><div class="pitch-rail">${cells}</div></div>`;
             }).join('');
             chordDisplay.innerHTML = `<div class="comparison-scroll">
-                <div class="comparison" role="group" aria-label="다이아토닉 ${diatonicSize}화음 음정 비교표" style="--span:${last-first}">
+                <div class="comparison" role="group" aria-label="다이아토닉 4화음 음정 비교표" style="--span:${last-first}">
                     <div class="pitch-axis"><span class="axis-heading">도수 · 음높이</span><div class="pitch-rail">${axis}</div></div>
-                    ${columns}
+                    ${columns}${bands}
                 </div></div><div class="comparison-key"><span>근음</span><span>나머지 코드톤</span>세로 한 칸 = 반음</div>`;
         }
 
@@ -3454,7 +3535,7 @@
             showHarmony(lastDiatonicDegree);
         });
 
-        // 한 마디는 4박입니다. 진행을 도수로 저장해 조성과 3·4화음 변경에 맞춰 이조합니다.
+        // 한 마디는 4박입니다. 진행을 도수로 저장해 조성이 바뀌면 함께 이조합니다.
         const progression = {
             bars: [0], bpm: 96, repeat: true, playing: false, index: -1,
             start: 0, frame: null, timer: null, sound: null
@@ -3571,27 +3652,91 @@
             return [...unique.values()];
         }
 
-        function renderPatterns(message = '') {
-            let patterns;
-            try {
-                patterns = readPatterns();
-            } catch (_) {
-                presetMenu.innerHTML = '<option>저장 목록 없음</option>';
-                presetMenu.title = '';
-                presetMenu.disabled = savePattern.disabled = deletePattern.disabled = true;
-                patternStatus.textContent = '브라우저에서 저장 목록을 읽을 수 없습니다.';
-                return;
+        // 장조 진행의 도수 순서를 저장하고 현재 조의 다이아토닉 4화음으로 읽습니다.
+        const progressionGroups = [
+            {
+                title: '대중음악 · 팝 · 발라드',
+                items: [
+                    ['팝 4코드', '밝게 시작해 여운을 남기는 후렴', '1564'],
+                    ['두왑 진행', '부드럽게 순환하는 복고풍 발라드', '1645'],
+                    ['팝 록', '5도와 4도를 오가는 경쾌한 흐름', '1545'],
+                    ['기본 종지', '안정에서 긴장으로, 다시 으뜸화음으로', '1451'],
+                    ['카논 진행', '여덟 마디에 걸쳐 펼쳐지는 선율', '15634145']
+                ]
+            },
+            {
+                title: 'J-POP · 애니메이션 음악',
+                items: [
+                    ['왕도 진행', '기대감을 높인 뒤 애틋하게 마무리', '4536'],
+                    ['코무로 진행', '단조의 색채로 시작해 밝아지는 후렴', '6451'],
+                    ['서정적인 후렴', '희망차게 열리고 부드럽게 이어지는 진행', '4516'],
+                    ['6도로 시작하는 팝', '첫 화음부터 짙은 감정이 실리는 반복', '6415']
+                ]
+            },
+            {
+                title: '재즈 · R&B · Lo-fi',
+                items: [
+                    ['투 파이브 원', '긴장을 으뜸화음으로 푸는 재즈의 기본 진행', '251'],
+                    ['턴어라운드', '마지막 딸림화음에서 첫 마디로 자연스럽게 연결', '1625'],
+                    ['삼육이오 진행', '근음이 완전4도씩 이어지는 순환', '3625'],
+                    ['투 파이브 반복', '으뜸화음으로 돌아가기 전의 긴장감 유지', '25'],
+                    ['하행 루프', '근음이 한 계단씩 내려가는 차분한 흐름', '4321']
+                ]
             }
-            const match = patterns.some(bars => bars.join() === progression.bars.join());
-            const label = patterns.length ? '직접 구성' : '저장된 진행 없음';
-            const roman = bars => bars.map(n => displayedChords[n].degree).join(' → ');
-            presetMenu.innerHTML = `<option value="" disabled>${label}</option>` +
-                patterns.map(bars => `<option value="${bars.join()}">${roman(bars)}</option>`).join('');
-            presetMenu.value = match ? progression.bars.join() : '';
-            presetMenu.title = match ? roman(progression.bars) : '';
-            presetMenu.disabled = !patterns.length;
-            savePattern.disabled = match;
-            deletePattern.disabled = !match;
+        ];
+        const minorHints = {
+            '1564': '으뜸화음에서 시작해 iv7로 여운을 남기는 후렴',
+            '1451': 'iv7과 v7을 거쳐 i7으로 부드럽게 복귀',
+            '6451': '장7화음에서 출발해 단7화음으로 마무리',
+            '251': 'iiø7과 v7을 거쳐 i7에 도착하는 자연단음계 변형',
+            '1625': '마지막 v7에서 첫 마디 i7으로 연결',
+            '3625': '두 장7화음에 이어 iiø7과 v7으로 연결'
+        };
+        const patternMenu = document.getElementById('pattern-menu');
+
+        function romanPattern(bars) {
+            return bars.map(n => displayedChords[n].degree).join(' → ');
+        }
+
+        function renderPatterns(message = '') {
+            let favorites = [];
+            let available = true;
+            try {
+                favorites = readPatterns();
+            } catch (_) {
+                available = false;
+                message = '즐겨찾기를 읽을 수 없습니다.';
+            }
+            const current = progression.bars.join();
+            const saved = favorites.some(bars => bars.join() === current);
+            const minor = currentScale.includes('Minor');
+            let match;
+            function option(bars, title, hint) {
+                const key = bars.join();
+                const selected = key === current && (!title || !saved);
+                const roman = romanPattern(bars);
+                if (title && key === current) match = { title, hint };
+                const details = title ? `<span class="pattern-info"><b>${title}</b><small>${hint}</small></span>` : '';
+                return `<button type="button" role="option" tabindex="-1" data-pattern="${key}"
+                    aria-selected="${selected}">${details}<span class="pattern-degrees">${roman}</span></button>`;
+            }
+            const top = favorites.length ? favorites.map(bars => option(bars)).join('') :
+                `<div class="pattern-empty">${available ? '저장된 진행 없음' : '저장 목록을 열 수 없습니다.'}</div>`;
+            const groups = progressionGroups.map(({title, items}) => {
+                const rows = items.map(([name, hint, order]) =>
+                    option(Array.from(order, n => Number(n) - 1), name, minor ? minorHints[order] || hint : hint)).join('');
+                return `<div role="group" aria-label="${title}"><div class="pattern-heading">${title}</div>${rows}</div>`;
+            }).join('');
+            patternMenu.innerHTML = `<div class="favorites" role="group" aria-label="즐겨찾기">
+                    <div class="pattern-heading">★ 즐겨찾기</div>${top}</div>
+                ${minor ? '<div class="pattern-mode">장조의 대표 진행을 현재 자연단음계의 같은 도수로 바꿔 연주합니다.</div>' : ''}
+                ${groups}`;
+            const roman = romanPattern(progression.bars);
+            presetMenu.textContent = saved || match ? roman : '직접 구성';
+            presetMenu.title = match ? `${match.title} · ${match.hint}\n${roman}` : roman;
+            presetMenu.setAttribute('aria-label', '프리셋 · ' + presetMenu.textContent);
+            savePattern.disabled = saved || !available;
+            deletePattern.disabled = !saved || !available;
             patternStatus.textContent = message;
         }
 
@@ -3603,17 +3748,95 @@
                 if (save && !patterns.some(exists)) patterns.push([...bars]);
                 const next = save ? patterns : patterns.filter(p => !exists(p));
                 localStorage.setItem(progressionStorageKey, JSON.stringify(next));
-                renderPatterns(save ? '저장 완료' : '삭제 완료');
+                renderPatterns(save ? '즐겨찾기 저장 완료' : '즐겨찾기 삭제 완료');
             } catch (_) {
-                patternStatus.textContent = '저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.';
+                patternStatus.textContent = '즐겨찾기를 변경하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.';
             }
         }
         savePattern.addEventListener('click', () => changePatterns(true));
         deletePattern.addEventListener('click', () => changePatterns(false));
         window.addEventListener('storage', event => {
-            if (event.key === progressionStorageKey && !document.getElementById('sequence-editor').hidden) renderPatterns();
+            if ((event.key === progressionStorageKey || event.key === null) && !document.getElementById('sequence-editor').hidden) {
+                closePatternMenu();
+                renderPatterns();
+            }
         });
 
+        // 버튼 아래 공간이 좁으면 목록을 위로 열고, 긴 목록만 따로 스크롤합니다.
+        function positionPatternMenu() {
+            if (patternMenu.hidden) return;
+            const rect = presetMenu.getBoundingClientRect();
+            const height = document.documentElement.clientHeight;
+            const width = document.documentElement.clientWidth;
+            const below = height - rect.bottom - 14;
+            const above = rect.top - 14;
+            if (rect.bottom < 0 || rect.top > height) return closePatternMenu();
+            const up = below < 390 && above > below;
+            patternMenu.style.left = Math.max(8, Math.min(rect.left, width - patternMenu.offsetWidth - 8)) + 'px';
+            patternMenu.style.maxHeight = Math.min(540, up ? above : below) + 'px';
+            patternMenu.style.top = up ? 'auto' : rect.bottom + 6 + 'px';
+            patternMenu.style.bottom = up ? height - rect.top + 6 + 'px' : 'auto';
+        }
+
+        function closePatternMenu(restoreFocus = false) {
+            if (patternMenu.hidden) return;
+            patternMenu.hidden = true;
+            presetMenu.setAttribute('aria-expanded', 'false');
+            if (restoreFocus) presetMenu.focus({ preventScroll: true });
+        }
+
+        function openPatternMenu() {
+            renderPatterns();
+            patternMenu.hidden = false;
+            presetMenu.setAttribute('aria-expanded', 'true');
+            positionPatternMenu();
+            patternMenu.scrollTop = 0;
+            patternMenu.focus({ preventScroll: true });
+        }
+
+        presetMenu.addEventListener('click', () => {
+            if (patternMenu.hidden) openPatternMenu();
+            else closePatternMenu(true);
+        });
+        patternMenu.addEventListener('click', event => {
+            const item = event.target.closest('[data-pattern]');
+            if (!item) return;
+            closePatternMenu(true);
+            setSequence(item.dataset.pattern.split(',').map(Number));
+        });
+        function navigatePatterns(event) {
+            const { key } = event;
+            if (event.code?.startsWith('Numpad')) return;
+            if (key === 'Escape' && !patternMenu.hidden) {
+                event.preventDefault();
+                return closePatternMenu(true);
+            }
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+            if (patternMenu.hidden) openPatternMenu();
+            event.preventDefault();
+            const options = [...patternMenu.querySelectorAll('[data-pattern]')];
+            const index = options.indexOf(document.activeElement);
+            let next = key === 'End' ? options.length - 1 : 0;
+            if (key === 'ArrowDown') next = Math.min(index + 1, options.length - 1);
+            if (key === 'ArrowUp') next = index < 0 ? options.length - 1 : Math.max(0, index - 1);
+            options[next].focus({ preventScroll: true });
+            const box = patternMenu.getBoundingClientRect();
+            const row = options[next].getBoundingClientRect();
+            if (next === 0) patternMenu.scrollTop = 0;
+            else if (row.top < box.top + 38) patternMenu.scrollTop += row.top - box.top - 38;
+            else if (row.bottom > box.bottom - 4) patternMenu.scrollTop += row.bottom - box.bottom + 4;
+        }
+        presetMenu.addEventListener('keydown', navigatePatterns);
+        patternMenu.addEventListener('keydown', navigatePatterns);
+        function dismissPatterns(event) {
+            if (!patternMenu.hidden && !patternMenu.contains(event.target) && !presetMenu.contains(event.target)) {
+                closePatternMenu();
+            }
+        }
+        document.addEventListener('pointerdown', dismissPatterns);
+        document.addEventListener('focusin', dismissPatterns);
+        window.addEventListener('resize', positionPatternMenu);
+        window.addEventListener('scroll', positionPatternMenu, { passive: true });
 
         function updateSequenceFocus() {
             const { playing, index } = progression;
@@ -3734,15 +3957,11 @@
             if (event.key === 'Enter') bpmField.blur();
         });
         editButton.addEventListener('click', () => {
+            closePatternMenu();
             const editor = document.getElementById('sequence-editor');
             editor.hidden = !editor.hidden;
             editButton.setAttribute('aria-expanded', String(!editor.hidden));
             renderSequence();
-        });
-        presetMenu.addEventListener('change', () => {
-            if (!presetMenu.value) return;
-            const pattern = presetMenu.value.split(',').map(Number);
-            if (pattern.every(n => Number.isInteger(n) && n >= 0 && n < 7)) setSequence(pattern);
         });
         barEditor.addEventListener('change', event => {
             const index = Number(event.target.dataset.bar);
