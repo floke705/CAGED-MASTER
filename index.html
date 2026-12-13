@@ -187,7 +187,7 @@
         }
 
         .correct-marker, .all-mode-marker { display: block !important; background-color: #2ecc71; }
-        .correct-marker.root-marker, .all-mode-marker.root-marker { background-color: #f1c40f !important; }
+        .correct-marker.root-marker, .all-mode-marker.root-marker { background-color: #f1c40f; }
 
         #octave-legend {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -593,8 +593,15 @@
         }
         #fretboard.chord-view td[data-role="1"]::before { background: #ffd064; color: #382400; }
         #fretboard.chord-view td[data-role=""]::before { background: #a4abb0; width: 8px; height: 8px; }
-        #fretboard.accompanying td[data-role]:not([data-role=""]) .note-marker {
-            box-shadow: 0 0 0 2px #151918, 0 0 0 4px #ffda8d;
+        /* 진행 중에도 지판의 음이름·스케일 도수와 폼 필터는 그대로 둡니다. */
+        #fretboard.accompanying:not(.chord-view) .note-marker {
+            background-color: #92a2b2; color: #13232e;
+        }
+        #fretboard.accompanying:not(.chord-view) td:where([data-role]:not([data-role=""])) .note-marker {
+            background-color: #66e5b3; color: #0b251a;
+        }
+        #fretboard.accompanying:not(.chord-view) td[data-role="1"] .note-marker {
+            background-color: #ffd064; color: #382400;
         }
         #fretboard td.chosen-note:not([data-playing]) .note-marker,
         #fretboard.chord-view td.chosen-note[data-role]::before { outline: 2px solid #f5f6f7; outline-offset: 2px; }
@@ -631,7 +638,16 @@
         #note-context b { color: #fff; margin-left: 7px; font-size: .95rem; }
         #note-context .relative-tone b { color: var(--mint); }
         #note-context .outside b { color: #adb6bc; font-weight: 500; }
-        .view-switch { display: flex; padding: 3px; background: #2a2d30; border: 1px solid #42484d; border-radius: 7px; margin-left: auto; }
+        .chord-octave { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; color: #c1cdd2; font-size: .84rem; }
+        .chord-octave-controls {
+            display: inline-flex; align-items: center; border-radius: 7px; border: 1px solid #4d5256; background: #262a2d;
+        }
+        #practice .chord-octave button {
+            border: 0; width: 34px; min-height: 34px; padding: 0; font-weight: 700; font-size: 1.12rem; line-height: 1;
+        }
+        #practice .chord-octave button:disabled { color: #727e85; background: transparent; cursor: default; }
+        #chord-octave { min-width: 48px; text-align: center; font-weight: 700; font-size: .95rem; color: var(--gold); }
+        .view-switch { display: flex; padding: 3px; background: #2a2d30; border: 1px solid #42484d; border-radius: 7px; }
         #practice .view-btn { font-size: .86rem; padding: 5px 13px; min-height: 30px; border: none; color: #bcc6cc; }
         #practice .view-btn.active { color: #10221a; background: var(--mint); font-weight: 700; }
         .transport, #repeat-sequence, .transport label, #play-sequence { display: inline-flex; gap: 8px; align-items: center; }
@@ -716,7 +732,7 @@
         .comparison-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin: 13px auto 0; font-size: .83rem; color: #c8d1d5; }
         .comparison-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: #66e5b3; }
         .comparison-key span:first-child::before { background: #ffd064; }
-        @media(max-width: 1130px) {
+        @media(max-width: 1200px) {
             .harmony-row { gap: 8px 10px; }
             #note-context > span { padding: 0 8px; }
             .view-switch { order: 1; }
@@ -734,6 +750,9 @@
             #practice .view-btn { padding-inline: 9px; }
         }
         @media(max-width: 560px) {
+            #practice .chord-octave { font-size: .77rem; gap: 5px; }
+            #practice .chord-octave button { width: 30px; }
+            #chord-octave { min-width: 40px; font-size: .85rem; }
             #practice .view-switch { margin: 0; width: 100%; }
             #practice .view-btn { flex: 1; }
             #practice #play-sequence { min-width: auto; padding: 6px; }
@@ -1041,6 +1060,14 @@
         <div class="harmony-row">
             <div class="chord-now"><strong id="current-chord"></strong><span id="current-tones"></span></div>
             <div id="note-context" hidden></div>
+            <div class="chord-octave" role="group" aria-label="코드 옥타브">
+                <span>코드 옥타브</span>
+                <div class="chord-octave-controls">
+                    <button type="button" id="chord-octave-down" aria-label="코드 한 옥타브 내리기" title="코드 한 옥타브 내리기">−</button>
+                    <output id="chord-octave" aria-label="코드의 기준 으뜸음" title="현재 조의 으뜸음 기준"></output>
+                    <button type="button" id="chord-octave-up" aria-label="코드 한 옥타브 올리기" title="코드 한 옥타브 올리기">+</button>
+                </div>
+            </div>
             <div class="view-switch" role="group" aria-label="지판 표시">
                 <button class="view-btn" data-val="NOTE">음이름</button>
                 <button class="view-btn active" data-val="INTERVAL">스케일 도수</button>
@@ -2295,11 +2322,23 @@
         const romanDegrees = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
         let lastDiatonicDegree = 0;
         let displayedChords = [];
+        const pianoLow = 36, pianoHigh = 95; // C2–B6
+        let preferredChordOctave = 3;
 
-        function getDiatonicChords(notes, isMinor) {
-            // 지판과 같은 음정표로 3도씩 쌓고, 다음 옥타브로 넘어가는 음은 12반음 올립니다.
-            const tonic = 48 + chromaticScale.indexOf(flatToSharp[notes[0]] || notes[0]);
+        function chordRegister(spelling, isMinor, preferred = 3) {
+            // 옥타브를 먼저 정한 뒤 변화표를 적용합니다. C♭3 = B2, B♯3 = C4.
+            const alteration = spelling[1] === 'b' ? -1 : spelling[1] === '#' ? 1 : 0;
+            const offset = chromaticScale.indexOf(spelling[0]) + alteration;
             const steps = Object.keys(scaleIntervals[isMinor ? 'Minor Scale' : 'Major Scale']).map(Number);
+            // 7번째 화음의 최고음은 다음 옥타브의 6도입니다. 일곱 화음을 모두 건반 안에 둡니다.
+            const min = Math.ceil((pianoLow - offset) / 12) - 1;
+            const max = Math.floor((pianoHigh - offset - 12 - steps[5]) / 12) - 1;
+            const octave = Math.max(min, Math.min(preferred, max));
+            return { steps, min, max, octave, tonic: (octave + 1) * 12 + offset };
+        }
+
+        function getDiatonicChords(notes, isMinor, register = chordRegister(notes[0], isMinor)) {
+            const { tonic, steps } = register;
             return notes.map((root, i) => {
                 const positions = [i, i + 2, i + 4, i + 6];
                 const quality = majorKeySevenths[(i + (isMinor ? 5 : 0)) % 7];
@@ -2359,7 +2398,7 @@
                 return;
             }
 
-            displayedChords = getDiatonicChords(spelled, minor);
+            updateChordPitches(spelled, minor);
             updateSoundPreviews();
             renderSequence();
             if (comparisonOpen) {
@@ -2648,8 +2687,11 @@
 
         function updatePianoScale() {
             // 펜타토닉이나 코드 폼에서도 키패드에는 현재 조의 7개 도수를 모두 둡니다.
-            const intervals = Object.values(scaleIntervals[currentScale.includes('Minor') ? 'Minor Scale' : 'Major Scale']);
-            const base = displayedChords.map(chord => chord.midi[0]);
+            const scale = scaleIntervals[currentScale.includes('Minor') ? 'Minor Scale' : 'Major Scale'];
+            const intervals = Object.values(scale);
+            // 키패드 음역은 반주의 옥타브와 독립적으로 원래의 C3–B3 기준에서 찾습니다.
+            const tonic = 48 + chromaticScale.indexOf(flatToSharp[currentRoot] || currentRoot);
+            const base = Object.keys(scale).map(step => tonic + Number(step));
             // 기본 위치는 가운데 도 근처에서 위아래 한 옥타브씩 연주하기 좋은 쪽으로 잡습니다.
             function playableCount(offset) {
                 let count = 0;
@@ -2752,7 +2794,7 @@
 
         function initPiano() {
             let whiteIndex = 0;
-            for (let midi = 36; midi <= 95; midi++) {
+            for (let midi = pianoLow; midi <= pianoHigh; midi++) {
                 const name = chromaticScale[midi % 12];
                 const black = name.includes('#');
                 const key = document.createElement('button');
@@ -2787,7 +2829,7 @@
             piano.addEventListener('keydown', event => {
                 if (event.code.startsWith('Numpad')) return;
                 const midi = Number(event.target.dataset.midi);
-                const next = { ArrowLeft: midi - 1, ArrowRight: midi + 1, Home: 36, End: 95 }[event.key];
+                const next = { ArrowLeft: midi - 1, ArrowRight: midi + 1, Home: pianoLow, End: pianoHigh }[event.key];
                 if (next === undefined) return;
                 event.preventDefault();
                 pianoKeys.get(next)?.focus();
@@ -3359,6 +3401,39 @@
         const comparisonToggle = document.getElementById('compare-toggle');
         let comparisonOpen = false;
         let focusPitch = null;
+        const chordOctaveDown = document.getElementById('chord-octave-down');
+        const chordOctaveUp = document.getElementById('chord-octave-up');
+        const chordOctaveLabel = document.getElementById('chord-octave');
+
+        function updateChordPitches(spelled, minor) {
+            const written = selectedRootOpt + selectedAccidentalOpt;
+            const register = chordRegister(written, minor, preferredChordOctave);
+            displayedChords = getDiatonicChords(spelled, minor, register);
+            const { octave, min, max, tonic } = register;
+            chordOctaveLabel.textContent = noteWithOctave(spelled[0], tonic);
+            chordOctaveDown.disabled = octave === min;
+            chordOctaveUp.disabled = octave === max;
+            // 조를 바꿔 음역의 끝에 닿아도, 직접 조절하기 전까지는 원래 선택을 기억합니다.
+            chordOctaveDown.value = octave - 1;
+            chordOctaveUp.value = octave + 1;
+        }
+
+        function changeChordOctave(button) {
+            if (button.disabled) return;
+            preferredChordOctave = Number(button.value);
+            updateChordPitches(displayedChords.map(chord => chord.root), currentScale.includes('Minor'));
+            if (comparisonOpen) renderComparison();
+            if (progression.playing) {
+                // 현재 마디의 시작 시각과 메트로놈은 유지하고 반주 음높이만 바꿉니다.
+                startBar(progression.index, progression.start, false);
+            } else if (heldKeys.size || activeSound?.fret) {
+                showHarmony(lastDiatonicDegree);
+            } else {
+                playDiatonic(lastDiatonicDegree);
+            }
+        }
+        chordOctaveDown.addEventListener('click', () => changeChordOctave(chordOctaveDown));
+        chordOctaveUp.addEventListener('click', () => changeChordOctave(chordOctaveUp));
 
         function chordLabel(chord) {
             return musicSpelling(chord.root) + chord.suffix;
