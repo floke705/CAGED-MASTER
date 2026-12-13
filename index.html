@@ -793,8 +793,8 @@
         .beat:first-child { width: 8px; height: 8px; }
         .beat.lit { background: var(--mint); box-shadow: 0 0 6px #56e9c99c; }
         .beat:first-child.lit { background: var(--gold); box-shadow: 0 0 7px #ffcf669c; }
-        #practice .preset-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
-        #practice #sequence-preset { min-width: min(16.5rem, 100%); max-width: min(360px, 100%); text-overflow: ellipsis; }
+        #practice .preset-tools { display: flex; flex: none; align-items: center; gap: 6px; max-width: 100%; }
+        #practice #sequence-preset { min-width: 16.5rem; max-width: 360px; text-overflow: ellipsis; }
         #practice #save-pattern:not(:disabled) { border-color: #487861; color: var(--mint); background: #243a32; }
         #practice #delete-pattern:not(:disabled) { color: #ffadba; border-color: #985769; }
         #practice .preset-tools button:disabled, #sequence-preset:disabled { opacity: .6; cursor: default; }
