@@ -794,7 +794,7 @@
         .beat.lit { background: var(--mint); box-shadow: 0 0 6px #56e9c99c; }
         .beat:first-child.lit { background: var(--gold); box-shadow: 0 0 7px #ffcf669c; }
         #practice .preset-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
-        #practice #sequence-preset { max-width: min(360px, 100%); text-overflow: ellipsis; }
+        #practice #sequence-preset { min-width: min(16.5rem, 100%); max-width: min(360px, 100%); text-overflow: ellipsis; }
         #practice #save-pattern:not(:disabled) { border-color: #487861; color: var(--mint); background: #243a32; }
         #practice #delete-pattern:not(:disabled) { color: #ffadba; border-color: #985769; }
         #practice .preset-tools button:disabled, #sequence-preset:disabled { opacity: .6; cursor: default; }
@@ -811,12 +811,14 @@
             #practice #sequence { order: 0; flex: 1 1 160px; }
             #practice .transport { width: 100%; justify-content: space-between; }
             #practice #metronome { gap: 6px; }
-            #practice #sequence-preset { max-width: 49vw; }
-            #practice .preset-tools { gap: 5px; }
+            #practice #sequence-preset { min-width: 0; width: 100%; max-width: none; }
+            #practice .preset-tools { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 5px; width: 100%; }
             #practice .preset-tools button { padding-inline: 7px; }
             .diatonic-table td.name-cell { padding-inline: 3px; }
         }
         @media (max-width: 475px) {
+            #practice .preset-tools { grid-template-columns: 1fr auto auto; }
+            #practice .preset-tools label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
             .beat-track { gap: 3px; }
             .beat { width: 5px; height: 5px; }
             #metronome .metro-name { display: none; }
@@ -3575,15 +3577,18 @@
                 patterns = readPatterns();
             } catch (_) {
                 presetMenu.innerHTML = '<option>저장 목록 없음</option>';
+                presetMenu.title = '';
                 presetMenu.disabled = savePattern.disabled = deletePattern.disabled = true;
                 patternStatus.textContent = '브라우저에서 저장 목록을 읽을 수 없습니다.';
                 return;
             }
             const match = patterns.some(bars => bars.join() === progression.bars.join());
             const label = patterns.length ? '직접 구성' : '저장된 진행 없음';
+            const roman = bars => bars.map(n => displayedChords[n].degree).join(' → ');
             presetMenu.innerHTML = `<option value="" disabled>${label}</option>` +
-                patterns.map(bars => `<option value="${bars.join()}">${bars.map(n => displayedChords[n].degree).join(' → ')}</option>`).join('');
+                patterns.map(bars => `<option value="${bars.join()}">${roman(bars)}</option>`).join('');
             presetMenu.value = match ? progression.bars.join() : '';
+            presetMenu.title = match ? roman(progression.bars) : '';
             presetMenu.disabled = !patterns.length;
             savePattern.disabled = match;
             deletePattern.disabled = !match;
