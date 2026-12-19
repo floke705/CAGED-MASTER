@@ -926,7 +926,7 @@
         /* 같은 음정은 두 화면에서 같은 색을 사용합니다. */
         :root {
             color-scheme: dark;
-            --r1:#ff6869; --r3:#ffda57; --r5:#69b6ff; --r7:#c59aff;
+            --r1:#ff6869; --r3:#ffda57; --r5:#69b6ff; --r7:#c59aff; --scale-gray:#bac4ce;
             --muted:#a6afb9; --rail:#41464b; --hot:#ffbf57;
         }
         [data-tint=root], [data-role="1"], .note-marker[data-interval="1"], [data-harmony="1"], .root-tone { --pitch:var(--r1); }
@@ -934,10 +934,10 @@
         [data-tint=fifth], [data-role$="5"], .note-marker[data-interval$="5"], [data-harmony$="5"], .fifth-tone { --pitch:var(--r5); }
         [data-tint=seventh], [data-role$="7"], .note-marker[data-interval$="7"], [data-harmony$="7"], .seventh-tone { --pitch:var(--r7); }
         [data-tint=other] { --pitch:#65e0bb; }
-        #fretboard:not(.chord-view):not(.accompanying) .note-marker { background:var(--pitch,#bac4ce); color:#131619; }
-        #fretboard:not(.chord-view):not(.accompanying) .note-marker:is([data-interval="2"],[data-interval="4"],[data-interval$="6"]) {background:#bac4ce;}
-        #fretboard.accompanying:not(.chord-view) td[data-role] .note-marker {background:var(--playing-color,#a3afbc);color:#121519;}
-        body:not(.stage) #fretboard.chord-view td[data-role]:not([data-role=""])::before {background:var(--pitch,#65e0bb);color:#121519;}
+        #fretboard:not(.chord-view):not(.accompanying) .note-marker { background:var(--pitch,var(--scale-gray)); color:#131619; }
+        #fretboard:not(.chord-view):not(.accompanying) .note-marker:is([data-interval="2"],[data-interval="4"],[data-interval$="6"]) {background:var(--scale-gray);}
+        #fretboard.accompanying:not(.chord-view) td[data-role] .note-marker {background:var(--playing-color,var(--scale-gray));color:#121519;}
+        body:not(.stage) #fretboard.chord-view td[data-role]:not([data-role=""])::before {background:var(--pitch,var(--scale-gray));color:#121519;}
         #piano .piano-key[data-harmony]::before {background:var(--pitch,#65e0bb);height:6px;}
         #piano .piano-key[data-degree="1"]::after {background:var(--r1);color:#201214;}
         #piano .piano-key[data-degree$="3"]::after {background:var(--r3);color:#271e10;}
@@ -1076,7 +1076,7 @@
             position:absolute;top:50%;left:50%; transform:translate(-50%,-50%); border-radius:50%;z-index:10;
             pointer-events:none;box-shadow:0 0 0 1px #151617;
         }
-        .stage #fretboard td[data-f][data-tint="scale"]::before {background:#b9c2ca;width:23px;height:23px;line-height:23px;font-size:.74rem;}
+        .stage #fretboard td[data-f][data-tint="scale"]::before {background:var(--scale-gray);width:23px;height:23px;line-height:23px;font-size:.74rem;}
         .stage #fretboard td[data-f][data-ahead]::before {outline:2px solid #f7f8fb;outline-offset:2px;}
         .stage #fretboard td[data-f][data-ahead]:not([data-show])::before {content:"";background:#262b30cc;width:15px;height:15px;outline-offset:0;}
         .stage #fretboard td[data-f].chosen-note[data-show]::before {outline:2px solid #fff;outline-offset:2px;}
@@ -1265,8 +1265,7 @@
         .stage #fretboard [data-tint=third] {--pitch:var(--r3);}
         .stage #fretboard [data-tint=fifth] {--pitch:var(--r5);}
         .stage #fretboard [data-tint=seventh] {--pitch:var(--r7);}
-        .stage #fretboard [data-tint=scale] {--pitch:#b9c2ca;}
-        .stage #fretboard [data-tint=other] {--pitch:#65e0bb;}
+        .stage #fretboard :is([data-tint=scale], [data-tint=other]) {--pitch:var(--scale-gray);}
         @media(max-width:630px) {
             .stage #practice .transport button {padding-inline:5px;}
             .stage #practice .transport button::after {margin-left:6px;}
@@ -3988,7 +3987,7 @@
                     if (interval || scaleNote) cell.dataset.role = interval || '';
                     else delete cell.dataset.role;
                     if (progression.playing && !chordView && interval) {
-                        cell.style.setProperty('--playing-color', 'var(--r'+interval.slice(-1)+',#65e0bb)');
+                        cell.style.setProperty('--playing-color', 'var(--r'+interval.slice(-1)+',var(--scale-gray))');
                         if (!scaleNote && selectedTypeOpt==='SCALE' && currentForm==='ALL' && selectedDegreeOpt==='ALL') {
                             cell.dataset.borrowed=musicSpelling(chord.tones[chord.intervals.indexOf(interval)]);
                         } else delete cell.dataset.borrowed;
