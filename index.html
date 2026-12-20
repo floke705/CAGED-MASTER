@@ -344,11 +344,17 @@
         .function-cell strong { font-size: 1.18em; font-weight: 800; }
         .function-cell span { font-size: .9em; }
         .function-cell.primary { color: #fff; }
+        #practice #sequence button.function-cell.primary[data-function="T"],
         .function-cell.primary[data-function="T"]  { background: #166642; }
+        #practice #sequence button.function-cell.primary[data-function="SD"],
         .function-cell.primary[data-function="SD"] { background: #254ca6; }
+        #practice #sequence button.function-cell.primary[data-function="D"],
         .function-cell.primary[data-function="D"]  { background: #a21843; }
+        #practice #sequence button.function-cell.substitute[data-function="T"],
         .function-cell.substitute[data-function="T"]  { background: #aff2cd; color: #115438; }
+        #practice #sequence button.function-cell.substitute[data-function="SD"],
         .function-cell.substitute[data-function="SD"] { background: #b8dafe; color: #183c80; }
+        #practice #sequence button.function-cell.substitute[data-function="D"],
         .function-cell.substitute[data-function="D"]  { background: #ffc6d1; color: #801734; }
         .diatonic-legend {
             display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 6px 14px;
@@ -1271,6 +1277,20 @@
             .stage #practice .transport button::after {margin-left:6px;}
         }
 
+        .function-key {display:flex; justify-content:center; align-items:center; gap:6px 16px; flex-wrap:wrap; margin:1px 8px 9px; font-size:.78rem; color:#d9dfe4;}
+        .function-key span {display:flex; gap:5px; align-items:center;}
+        .function-key span::before {content:""; width:10px;height:10px; background:var(--chip);border-radius:3px;}
+        #practice #sequence button.function-cell.primary {color:white;}
+        #practice #sequence button.function-cell small {color:inherit;opacity:.9;}
+        #practice #sequence button.function-cell:hover {filter:brightness(1.1);}
+        #practice #sequence button.function-cell[data-current] {box-shadow:inset 0 0 0 2px #ffd17f;}
+        #practice #sequence button.function-cell[aria-current=step] {
+            box-shadow:inset 0 0 0 4px #ffbc42,inset 0 0 0 5px #281900;
+        }
+        #practice #sequence button.function-cell[aria-current=step]::after {background:#ffbc42;bottom:4px;}
+        #practice #sequence button.function-cell[aria-current=step] .ticks {bottom:9px;}
+        #practice #sequence button.function-cell[data-function="?"] {background:#41464e;color:white;}
+        @media(max-width:520px){.function-key {gap:4px 9px;font-size:.71rem;}}
     </style>
 </head>
 <body>
@@ -1475,6 +1495,10 @@
             <div class="chord-now"><strong id="current-chord"></strong><span id="current-tones"></span></div>
             <div class="stage-only up-next"><span id="next-caption">다음</span><strong id="next-name"></strong></div>
             <div id="learn-octave"></div><div id="learn-view"></div>
+        </div>
+        <div class="function-key" aria-label="화성 기능">
+            <span style="--chip:#55d797">T 안정</span><span style="--chip:#73aaff">SD 이동</span><span style="--chip:#ff789b">D 긴장</span>
+            <small>진한색 대표 · 연한색 대리</small><span id="unknown-function" style="--chip:#888f98" hidden>미분류</span>
         </div>
         <div id="sequence" role="group" aria-label="코드 진행"></div>
         <div class="progression-row">
@@ -4577,6 +4601,28 @@
             const partial=stage.from>0 || stage.to!==progression.bars.length-1;
             el('loop-open').textContent=partial ? `${stage.from+1}–${stage.to+1}마디` : '연습 설정';
         }
+        // 기본 분류는 학습 표와 동일합니다. 조 밖의 ii–V가 진행 안에서 풀릴 때만 목적 화음을 기준으로 표시합니다.
+        function chartFunction(index) {
+            const step=stage.steps[index], chord=step.chord;
+            const next=stage.steps[index+1]?.chord, after=stage.steps[index+2]?.chord;
+            const resolves=(a,b)=>a && b && mod12(b.midi[0]-a.midi[0])===5;
+            const offset=mod12(chord.midi[0]-tonic());
+            const dominant=['7','9','7♭9','7♯9','7sus4'].includes(chord.suffix);
+            if (dominant && offset===7) return ['D',true,'딸림화음'];
+            if (step.degree<0 && dominant && resolves(chord,next))
+                return ['D',true,chordLabel(next)+'로 향하는 딸림화음'];
+            if (step.degree<0 && ['m7','m7♭5','m9'].includes(chord.suffix) &&
+                next?.suffix==='7' && resolves(chord,next) && resolves(next,after))
+                return ['SD',false,chordLabel(after)+'로 향하는 ii–V의 ii'];
+            const degree=step.degree>=0?step.degree:displayedChords.findIndex(c=>
+                mod12(c.midi[0]-chord.midi[0])===0 &&
+                c.intervals.slice(0,3).every((v,j)=>v===chord.intervals[j]) &&
+                (chord.intervals.length===3 || chord.intervals[3]===c.intervals[3]));
+            if (degree<0) return ['?',false,'기능 미분류'];
+            const group=functionGroups[currentScale.includes('Minor')?'minor':'major'][degree];
+            const primary=[0,3,4].includes(degree);
+            return [group,primary,primary?'대표화음':'대리화음'];
+        }
         function renderSequence() {
             rebuildChart();
             el('song-key').value=labelKey();
@@ -4592,10 +4638,15 @@
                     const {chord,beat}=stage.steps[i];
                     const btn=document.createElement('button'), name=chordLabel(chord);
                     btn.type='button';
+                    const [fnGroup,primary,detail]=chartFunction(i);
+                    btn.classList.add('function-cell',primary?'primary':'substitute');
+                    btn.dataset.function=fnGroup;
                     btn.dataset.step=i++;
                     btn.style.gridColumn='span '+n;
                     btn.setAttribute('aria-label',`${measure+1}마디 ${beat+1}박부터 ${name} ${n}박 듣기`);
                     btn.title=btn.getAttribute('aria-label')+' · '+chord.degree;
+                    btn.title+=' · '+(functionNames[fnGroup]||'')+' '+detail;
+                    btn.setAttribute('aria-label',btn.title);
                     btn.innerHTML=`<b>${name}</b><small>${chord.degree}</small><span class="ticks">${'<i></i>'.repeat(n)}</span>`;
                     if (n===1) btn.classList.add('short');
                     if (name.length>4 && n===1) btn.classList.add('dense');
@@ -4603,6 +4654,7 @@
                 }
                 sequenceEl.append(group);
             });
+            el('unknown-function').hidden=!sequenceEl.querySelector('[data-function="?"]');
             for (const id of ['from-bar','to-bar']) el(id).replaceChildren(...bars.map((_,i)=>opt(i,(i+1)+'마디')));
             drawRange();
             renderPatterns();
