@@ -1291,6 +1291,67 @@
         #practice #sequence button.function-cell[aria-current=step] .ticks {bottom:9px;}
         #practice #sequence button.function-cell[data-function="?"] {background:#41464e;color:white;}
         @media(max-width:520px){.function-key {gap:4px 9px;font-size:.71rem;}}
+
+        /* 라이브 입력은 다음 음 미리 보기(흰색), 화면 건반(주황색)과 구분합니다. */
+        :root {--input:#54eadf;}
+        #guitar-toggle {display:flex; align-items:center; gap:7px; white-space:nowrap; margin:0; padding:9px 12px; border-radius:6px; color:#eee;}
+        #guitar-toggle svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
+        #guitar-toggle[aria-pressed=true] {background:#133835;border-color:#468881;color:var(--input);}
+        #guitar-strip {max-width:1700px; margin:0 auto 5px; display:flex; align-items:center; justify-content:space-between;
+            gap:8px; padding:6px 10px; border:1px solid #3c5556; border-radius:8px; box-sizing:border-box;
+            background:#1c2527; color:#becbd0; font-size:.83rem;}
+        #guitar-source, #guitar-reading {display:flex; align-items:center; gap:8px; min-width:0;}
+        #guitar-source select, #guitar-off {color:#e0ecef; background:#252f33; font:inherit; border-radius:5px;
+            padding:4px 6px; border:1px solid #48565d; cursor:pointer; min-width:0; height:30px;}
+        #guitar-device {width:clamp(150px,19vw,300px); text-overflow:ellipsis;}
+        #guitar-channel, #guitar-off {flex:none;}
+        #guitar-off {padding-inline:10px; color:#cee6e7;}
+        #guitar-off:hover {background:#39494b;}
+        #guitar-level {width:clamp(44px,5vw,80px); height:6px; background:#394648; border-radius:4px; overflow:hidden; flex:none;}
+        #guitar-level i {display:block; height:100%; background:var(--input); transform:scaleX(0); transform-origin:left; transition:transform 55ms;}
+        #guitar-status {flex:1; word-break:keep-all; line-height:1.5;}
+        #guitar-reading {flex:1; justify-content:center; white-space:nowrap; font-variant-numeric:tabular-nums;}
+        #guitar-pitch {color:var(--input);font-size:1.26rem; min-width:3ch;}
+        #guitar-base {margin-left:5px; padding-left:12px; border-left:1px solid #475257;}
+        #guitar-degree {color:var(--pitch,#fff); font-size:1rem;}
+        #guitar-kind {font-size:.77rem; padding:3px 8px; border-radius:5px; background:#333c43; color:#e5e8ef;}
+        #guitar-kind.tone {background:#15423f;color:#9af3eb;}
+        #fretboard .input-dot[data-tint="scale"] {--pitch:var(--scale-gray);}
+        #fretboard .input-dot {pointer-events:none; position:absolute; z-index:18; left:50%; top:50%; transform:translate(-50%,-50%);
+            display:grid; place-items:center; height:30px; width:30px; border-radius:50%; color:#12171c;
+            font:800 .93rem/1 "Segoe UI",Arial,sans-serif; background:var(--pitch,#edf6fa);
+            box-shadow:0 0 0 2px #0a171d,0 0 0 5px var(--input),0 0 14px 6px #39fbf55c;}
+        #piano .piano-key.input-key {background:linear-gradient(#18918a,var(--input) 85%);color:#0c2527;
+            box-shadow:inset 0 0 0 2px #164849, inset 0 -4px 0 #217d79;}
+        #piano .piano-black.input-key {box-shadow:inset 0 0 0 2px #0b3437,0 2px 5px #121a1a;}
+        @media(max-height:820px) and (min-width:980px) {
+            .stage:has(#guitar-strip:not([hidden])) #practice .harmony-row {padding-block:5px;}
+            .stage:has(#guitar-strip:not([hidden])) #practice #sequence button {min-height:56px;}
+            .stage:has(#guitar-strip:not([hidden])) #practice #practice-guide {padding-block:4px;}
+            .stage:has(#guitar-strip:not([hidden])) .table-wrapper {margin-bottom:4px;}
+            .stage:has(#guitar-strip:not([hidden])) #piano {height:56px;}
+        }
+        @media(max-width:900px) {
+            #guitar-toggle {padding:7px;font-size:0;gap:0;}
+            #guitar-strip {flex-wrap:wrap;gap:5px;}
+            #guitar-source:not([hidden]) ~ :is(#guitar-status,#guitar-reading) {order:3;flex-basis:100%; min-height:28px;}
+            #guitar-source {flex:1;}
+            #guitar-device {flex:1;}
+            #guitar-reading {gap:6px;}
+            #guitar-base {margin-left:0;padding-left:6px;}
+            #guitar-pitch {font-size:1.1rem;}
+            #guitar-degree {font-size:.87rem;}
+        }
+        @media(max-width:400px) {
+            #guitar-strip {padding:5px;font-size:.76rem;}
+            #guitar-off {padding-inline:6px;}
+            #guitar-level {width:31px;}
+            #guitar-source {gap:4px;}
+            #guitar-reading {gap:4px;}
+            #guitar-kind {padding:3px 5px;}
+            #guitar-toggle {padding:6px;}
+            #mode-switch button {padding-inline:6px;}
+        }
     </style>
 </head>
 <body>
@@ -1302,6 +1363,9 @@
             <button id="stage-mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-14v8m4-6v4"/></svg>연주 모드</button>
         </nav>
         <div class="app-actions">
+        <button id="guitar-toggle" type="button" class="opt-btn" aria-controls="guitar-strip" aria-pressed="false" aria-label="기타 입력" title="기타 입력 · 마이크 권한을 허용하면 단음을 감지합니다">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg>기타 입력
+        </button>
         <button class="stage-only" id="wide" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
         <div class="settings-anchor">
             <button type="button" class="opt-btn" id="open-settings" aria-expanded="false" aria-controls="settings">
@@ -1437,6 +1501,22 @@
     <div class="piano-strip">
         <div id="piano" role="group" aria-label="피아노 건반 C2부터 B6까지"></div>
     </div>
+
+    <section id="guitar-strip" aria-label="기타 단음 감지" hidden>
+        <div id="guitar-source" hidden>
+            <select id="guitar-device" aria-label="오디오 입력 장치"></select>
+            <select id="guitar-channel" aria-label="입력 채널" hidden></select>
+            <span id="guitar-level" title="입력 신호 크기" aria-hidden="true"><i></i></span>
+        </div>
+        <span id="guitar-status" role="status"></span>
+        <div id="guitar-reading" hidden>
+            <b id="guitar-pitch"></b>
+            <span id="guitar-base"></span>
+            <b id="guitar-degree"></b>
+            <span id="guitar-kind"></span>
+        </div>
+        <button type="button" id="guitar-off">입력 끄기</button>
+    </section>
 
     <div class="table-wrapper">
         <table id="fretboard"></table>
@@ -4030,6 +4110,7 @@
                 else delete key.dataset.tint;
             }
             drawCoach(chord);
+            guitarInput.refresh();
             updateSequenceFocus();
             renderNoteContext();
             paintPlayedNotes();
@@ -4796,6 +4877,7 @@
                     delete cell.dataset.show; delete cell.dataset.tint; delete cell.dataset.ahead;
                 }
             }
+            board.before(el('guitar-strip'));
             (on?document.querySelector('.patches'):el('learn-octave')).append(document.querySelector('.chord-octave'));
             el(on?'stage-view':'learn-view').append(document.querySelector('.view-switch'));
             selectedViewOpt=on?stage.liveView:stage.oldView;
@@ -5284,6 +5366,293 @@
             else progression.bpm=bpm;
         };
         bpmField.addEventListener('keydown',e=>{ if(e.key==='Enter') bpmField.blur(); });
+
+        // 단음 전용. 높은 샘플레이트에서도 매 프레임의 계산량과 분석 시간을 일정하게 둡니다.
+        function guitarDetector(sampleRate, lowest) {
+            const stride = Math.max(1, Math.floor(sampleRate / 21000));
+            const rate = sampleRate / stride;
+            const lowHz = Math.min(68, midiToFrequency(lowest - 1.5));
+            const maxLag = Math.ceil(rate / lowHz) + 1;
+            const minLag = Math.max(2, Math.floor(rate / 2100));
+            const size = Math.max(Math.floor(rate * .037), Math.ceil(maxLag * 2.45));
+            const raw = new Float32Array(2 ** Math.ceil(Math.log2(size * stride)));
+            const x = new Float32Array(size), diff = new Float32Array(maxLag + 1);
+            function measure() {
+                let power = 0;
+                for (let i = 0, k = raw.length - size * stride; i < size; i++) {
+                    let sum = 0;
+                    for (let n = 0; n < stride; n++) sum += raw[k++];
+                    x[i] = sum / stride;
+                    power += x[i] * x[i];
+                }
+                const level = Math.sqrt(power / size);
+                if (level < .002) return {level, pitch:null};
+
+                // YIN 누적 평균 정규화 차분. 첫 번째로 충분히 깊은 골을 택해 배음 오인을 줄입니다.
+                let running = 0, best = 0;
+                diff[0] = 1;
+                for (let lag = 1; lag <= maxLag; lag++) {
+                    let d = 0;
+                    for (let i = 0; i < size - maxLag; i++) {
+                        const v = x[size-1-i] - x[size-1-i-lag];
+                        d += v*v;
+                    }
+                    running += d;
+                    diff[lag] = running ? d * lag / running : 1;
+                    const j = lag - 1;
+                    if (j < minLag || diff[j] > diff[j+1] || diff[j] >= diff[j-1]) continue;
+                    if (diff[j] < diff[best]) best = j;
+                    const curvature = diff[j-1] + diff[j+1] - 2*diff[j];
+                    const depth = diff[j] - (diff[j+1] - diff[j-1])**2 / (8*curvature);
+                    if (depth < .14) { best = j; break; }
+                }
+                if (!best || diff[best] > .24) return {level, pitch:null};
+                const l = diff[best-1], c = diff[best], r = diff[best+1];
+                const period = best + (l-r) / (2*(l+r-2*c));
+                const hz = rate / period;
+                const pitch = hz >= lowHz && hz < 2100 ? 69 + 12*Math.log2(hz/440) : null;
+                return {level, pitch};
+            }
+            return {raw, measure};
+        }
+
+        // 반음 경계에서 흔들리는 비브라토와 피킹 직후의 짧은 잡음을 완화합니다.
+        function guitarTracker() {
+            let note = null, pending = null, since = 0, heard = -Infinity;
+            return (pitch, now) => {
+                if (pitch == null) {
+                    pending = null;
+                    if (now - heard > 105) note = null;
+                } else {
+                    heard = now;
+                    const next = note != null && Math.abs(pitch-note) < .68 ? note : Math.round(pitch);
+                    if (next !== pending) { pending = next; since = now; }
+                    else if (now - since >= (note == null ? 12 : 21)) note = next;
+                }
+                return note;
+            };
+        }
+
+        const guitarInput = (() => {
+            const toggle = el('guitar-toggle'), strip = el('guitar-strip'), sourceBar = el('guitar-source');
+            const device = el('guitar-device'), channel = el('guitar-channel');
+            const status = el('guitar-status'), reading = el('guitar-reading'), off = el('guitar-off');
+            const meter = el('guitar-level').firstElementChild;
+            const waiting = '기타를 한 음씩 연주해 보세요.';
+            const names = {...scaleIntervalNames, ...extraIntervals, ...intervalNames, '♭2':'단2도'};
+
+            // 같은 반음 거리여도 음이름에 따라 달라지는 도수(예: C–F♯와 C–G♭)를 구분합니다.
+            function relativeDegree(chord, rawName) {
+                const letters = 'CDEFGAB';
+                const index = (letters.indexOf(rawName[0])-letters.indexOf(chord.root[0])+7)%7;
+                const delta = mod12(midi - chord.midi[0] - [0,2,4,5,7,9,11][index]+6)-6;
+                const degree = (delta<0 ? '♭' : '♯').repeat(Math.abs(delta)) + (index+1);
+                const major = ![0,3,4].includes(index);
+                const kind = delta>0 ? '증'.repeat(delta) : '감'.repeat(Math.max(0,-delta-Number(major)));
+                return [degree, names[degree] || kind+(index+1)+'도'];
+            }
+            let session = null, key = null, dots = [], midi = null;
+            let lastDevice = '', lastChannel = '';
+
+            function message(text) {
+                reading.hidden = true;
+                status.hidden = false;
+                status.textContent = text;
+            }
+
+            // 12음 안에서의 역할과 실제 옥타브를 구분합니다. 지판은 현재 튜닝의 같은 MIDI 음만 표시합니다.
+            function paint() {
+                for (const dot of dots) dot.remove();
+                dots = [];
+                key?.classList.remove('input-key');
+                key = null;
+                if (midi == null) return;
+                const chord = currentHarmony(), scale = scalePitch(midi);
+                const role = chordDegree(midi);
+                const rawName = role ? chord.tones[chord.intervals.indexOf(role)] :
+                    scale?.name || (displayedChords.some(c=>c.root.includes('b')) ? chromaticScaleFlats : chromaticScale)[midi%12];
+                const [degree, description] = role ? [role, names[role]] : relativeDegree(chord,rawName);
+                const tintName = role ? tint(role) : 'scale';
+                const label = selectedViewOpt === 'CHORD_TONES' ? degree :
+                    (selectedViewOpt === 'INTERVAL' && scale ? scale.interval : musicSpelling(rawName));
+                for (const cell of fretPositions.get(midi) || []) {
+                    const dot = document.createElement('span');
+                    dot.className = 'input-dot';
+                    dot.dataset.tint = selectedViewOpt === 'INTERVAL' && !progression.playing && !stage.on
+                        ? (scale ? tint(scale.interval) : 'scale') : tintName;
+                    dot.textContent = label;
+                    cell.append(dot);
+                    dots.push(dot);
+                }
+                key = pianoKeys.get(midi);
+                key?.classList.add('input-key');
+                status.hidden = true;
+                reading.hidden = false;
+                const natural = chromaticScale.indexOf(rawName[0]);
+                const octave = Math.round((midi-natural)/12)-1;
+                el('guitar-pitch').textContent = musicSpelling(rawName) + octave;
+                el('guitar-base').textContent = chordLabel(chord) + ' 기준';
+                el('guitar-degree').dataset.tint = tintName;
+                el('guitar-degree').textContent = degree + ' · ' + description;
+                el('guitar-kind').textContent = role ? '코드톤' : '코드 밖';
+                el('guitar-kind').classList.toggle('tone', Boolean(role));
+            }
+
+            function resetNote() {
+                midi = null;
+                paint();
+                meter.style.transform = 'scaleX(0)';
+                message(waiting);
+            }
+            function stop(reason = '') {
+                const s = session;
+                session = null;
+                if (s) {
+                    cancelAnimationFrame(s.frame);
+                    s.stream?.getTracks().forEach(track => track.stop());
+                    for (const node of s.nodes) node.disconnect();
+                }
+                resetNote();
+                toggle.setAttribute('aria-pressed','false');
+                sourceBar.hidden = true;
+                strip.hidden = !reason;
+                off.textContent = '닫기';
+                if (reason) message(reason);
+            }
+
+            async function listDevices(s) {
+                let inputs = [];
+                try {
+                    inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
+                } catch { /* 장치 목록을 받지 못해도 현재 입력은 유지합니다. */ }
+                if (session !== s) return;
+                const track = s.stream.getAudioTracks()[0];
+                const id = track.getSettings().deviceId || s.id;
+                device.replaceChildren(...inputs.map((d,i) => opt(d.deviceId, d.label || '입력 장치 '+(i+1))));
+                if (!inputs.some(d=>d.deviceId===id)) device.prepend(opt(id,track.label || '기본 입력'));
+                device.value = id;
+                device.title = device.selectedOptions[0]?.text || '오디오 입력 장치';
+            }
+
+            function route(s) {
+                s.input.disconnect();
+                s.split?.disconnect();
+                if (channel.value && s.split) {
+                    s.input.connect(s.split);
+                    s.split.connect(s.highpass, Number(channel.value)-1);
+                } else s.input.connect(s.highpass);
+                s.trackNote = guitarTracker();
+                resetNote();
+            }
+
+            function listen(s, now) {
+                if (session !== s) return;
+                s.frame = requestAnimationFrame(time => listen(s,time));
+                if (now - s.time < 12) return;
+                s.time = now;
+                const lowest = Math.min(...openStringMidi);
+                if (lowest !== s.lowest) {
+                    s.lowest = lowest;
+                    s.detector = guitarDetector(audioCtx.sampleRate,lowest);
+                    s.analyser.fftSize = s.detector.raw.length;
+                }
+                s.analyser.getFloatTimeDomainData(s.detector.raw);
+                const {pitch, level} = s.detector.measure();
+                const amount = Math.max(0,Math.min(1,(Math.log10(level || 1e-6)+3.3)/3));
+                meter.style.transform = 'scaleX('+amount.toFixed(2)+')';
+                const next = s.trackNote(pitch,now);
+                if (next === midi) return;
+                midi = next;
+                paint();
+                if (midi == null) message(waiting);
+            }
+
+            async function start(id = '') {
+                stop();
+                strip.hidden = false;
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    message('이 브라우저에서는 입력을 열 수 없습니다. HTTPS로 접속해 주세요.');
+                    return;
+                }
+                const s = session = {id, nodes:[], time:-Infinity};
+                toggle.setAttribute('aria-pressed','true');
+                off.textContent = '취소';
+                message('기타 입력을 연결하고 있습니다. 브라우저의 마이크 권한을 허용해 주세요.');
+                try {
+                    await audioCtx.resume();
+                    if (session !== s) return;
+                    const stream = await navigator.mediaDevices.getUserMedia({audio:{
+                        ...(id ? {deviceId:{exact:id}} : {}),
+                        echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:6}
+                    }});
+                    if (session !== s || document.hidden) {
+                        stream.getTracks().forEach(t=>t.stop());
+                        if (session === s) stop();
+                        return;
+                    }
+                    s.stream = stream;
+                    const track = stream.getAudioTracks()[0];
+                    track.onended = () => {
+                        if (session !== s) return;
+                        lastDevice = '';
+                        stop('입력 연결이 끊겼습니다. 장치를 확인한 뒤 기타 입력을 다시 켜 주세요.');
+                    };
+                    // 반주·모니터 출력과 연결하지 않습니다. 분석된 음만 화면으로 보냅니다.
+                    s.input = audioCtx.createMediaStreamSource(stream);
+                    s.highpass = audioCtx.createBiquadFilter();
+                    s.highpass.type = 'highpass';
+                    s.highpass.frequency.value = 45;
+                    const lowpass = audioCtx.createBiquadFilter();
+                    lowpass.frequency.value = 3200;
+                    s.analyser = audioCtx.createAnalyser();
+                    s.highpass.connect(lowpass).connect(s.analyser);
+                    s.nodes.push(s.input,s.highpass,lowpass,s.analyser);
+                    const count = Math.min(track.getSettings().channelCount || 1,32);
+                    channel.replaceChildren(opt('', '전체 채널'));
+                    channel.hidden = count < 2;
+                    if (count > 1) {
+                        s.split = audioCtx.createChannelSplitter(count);
+                        s.nodes.push(s.split);
+                        for (let i=1; i<=count; i++) channel.append(opt(i, '채널 '+i));
+                        if (id && id === lastDevice && Number(lastChannel)<=count) channel.value = lastChannel;
+                    }
+                    lastDevice = track.getSettings().deviceId || id;
+                    lastChannel = channel.value;
+                    route(s);
+                    await listDevices(s);
+                    if (session !== s) return;
+                    sourceBar.hidden = false;
+                    off.textContent = '입력 끄기';
+                    listen(s,performance.now());
+                } catch (error) {
+                    if (session !== s) return;
+                    lastDevice = '';
+                    const errors = {
+                        NotAllowedError:'마이크 권한이 필요합니다. 브라우저의 사이트 설정에서 허용한 뒤 기타 입력을 다시 켜 주세요.',
+                        NotFoundError:'입력 장치를 찾지 못했습니다. USB 연결을 확인하고 기타 입력을 다시 켜 주세요.',
+                        OverconstrainedError:'선택한 장치를 사용할 수 없습니다. 기타 입력을 다시 켜서 장치를 선택해 주세요.',
+                        NotReadableError:'입력 장치를 열 수 없습니다. 다른 앱의 장치 사용 여부와 오디오 설정을 확인해 주세요.'
+                    };
+                    stop(errors[error.name] || '입력을 시작하지 못했습니다. 장치와 브라우저 설정을 확인해 주세요.');
+                }
+            }
+            toggle.onclick = () => session ? stop() : start(lastDevice);
+            off.onclick = () => stop();
+            device.onchange = () => start(device.value);
+            channel.onchange = () => {
+                if (!session?.input) return;
+                lastChannel = channel.value;
+                route(session);
+            };
+            navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+                if (session?.stream) listDevices(session);
+            });
+            window.addEventListener('pagehide', () => stop());
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && session?.stream) stop();
+            });
+            return {refresh: () => { if (midi != null) paint(); }};
+        })();
 
         restoreTuning();
         rebuildTuningNotes();
