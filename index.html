@@ -1352,6 +1352,60 @@
             #guitar-toggle {padding:6px;}
             #mode-switch button {padding-inline:6px;}
         }
+        /* 7개 기준 화음은 그대로 두고, 진행에 실제로 쓰인 조성 밖 화음만 모읍니다. */
+        #harmony-study { grid-column:1/-1; padding:16px 20px; text-align:left; word-break:keep-all; }
+        #harmony-study h4 { color:var(--hot); margin:0; font-size:1rem; }
+        #harmony-study button { margin:0; touch-action:manipulation; cursor:pointer; border:1px solid #494e55;
+            background:#2b2d30; color:#f4f6f7; border-radius:6px; }
+        #harmony-study button:hover { background:#393e42; }
+        #outside-row, #outside-chords, .study-heading-line, .study-chord-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+        #outside-row { border-bottom:1px solid #41454a; padding-bottom:12px; margin-bottom:14px; gap:10px 20px; }
+        #outside-chords { gap:8px; }
+        #outside-chords button { display:flex; align-items:center; gap:8px; padding:7px 12px; min-height:42px; font-size:1.06rem; }
+        #outside-chords button::before { content:''; border:5px solid transparent; border-left:7px solid #b8c3ce; border-right:0; }
+        #outside-chords small { color:var(--hot); font-size:.83rem; padding-left:9px; border-left:1px solid #56585b; }
+        #outside-chords [aria-pressed=true] { background:#42351e; border-color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot); }
+        #outside-chords [aria-pressed=true]::before { border-left-color:var(--hot); }
+        .study-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 30px; align-items:center; }
+        .study-heading-line, #study-hint, .study-labels { font-size:.88rem; color:#c6ced6; }
+        .study-chord-line { margin:6px 0; }
+        #study-name { font-size:1.65rem; line-height:1.3; }
+        #study-degree { color:var(--hot); font-weight:700; }
+        #study-function { font-size:.93rem; }
+        #study-next { font-size:.91rem; color:#b9cadc; }
+        #study-hint { line-height:1.55; }
+        .study-grid, #study-tones { display:flex; gap:6px; }
+        .study-labels, #study-tones button { display:grid; text-align:center; align-items:center;
+            grid-template-rows:34px 26px 26px; line-height:1.25; padding:4px 0; white-space:nowrap; }
+        .study-labels { padding:5px 12px 5px 0; text-align:left; }
+        #study-tones { flex:1; }
+        #study-tones button { flex:1 1 0; min-width:0; font-size:.95rem; font-weight:600; }
+        #study-tones b { font-size:1.18rem; color:var(--pitch); }
+        #study-tones button[data-outside] { background:#372f22; border-color:#b4863e; }
+        #study-tones [data-outside] span:last-child { color:var(--hot); text-decoration:underline; text-underline-offset:3px; }
+        #study-tones button:is(:hover,.key-down,.is-playing) { box-shadow:inset 0 0 0 2px #8edfff; }
+        body:not(.stage) #current-tones [data-outside] b { text-decoration:underline var(--hot); text-underline-offset:2px; }
+        @media (max-width:1260px) {
+            #harmony-study { grid-row:2; }
+        }
+        @media (max-width:839px) {
+            #harmony-study { padding:14px; }
+            .study-body { grid-template-columns:minmax(0,1fr); }
+            #outside-row { display:block; }
+            #outside-chords { margin-top:9px; }
+        }
+        @media (max-width:520px) {
+            #harmony-study { padding:12px 9px; }
+            #outside-chords button { padding:6px 9px; gap:6px; font-size:1rem; }
+            .study-heading-line, .study-chord-line { gap:5px 9px; }
+            .study-heading-line, #study-hint, .study-labels { font-size:.79rem; }
+            .study-labels { padding-right:3px; }
+            .study-grid, #study-tones { gap:4px; }
+            #study-tones button { font-size:.85rem; }
+            #study-tones b { font-size:1rem; }
+            #study-name { font-size:1.38rem; }
+        }
+        #outside-label { color:var(--hot); font-weight:600; }
     </style>
 </head>
 <body>
@@ -1650,6 +1704,33 @@
                 <button type="button" class="disclosure" id="compare-toggle" aria-expanded="false" aria-controls="diatonic-chords-display">음정 비교표</button>
             </div>
             <div id="diatonic-chords-display"></div>
+        </section>
+        <section id="harmony-study" class="bottom-card" aria-labelledby="study-heading">
+            <div id="outside-row" hidden>
+                <h4 id="outside-heading">진행 속 논다이아토닉</h4>
+                <div id="outside-chords" role="group" aria-labelledby="outside-heading"></div>
+            </div>
+            <div class="study-body">
+                <div class="study-summary">
+                    <div class="study-heading-line">
+                        <h4 id="study-heading">현재 코드 분석</h4>
+                        <span id="study-key"></span>
+                        <span id="study-position"></span>
+                        <span id="outside-label" hidden></span>
+                    </div>
+                    <div class="study-chord-line">
+                        <strong id="study-name"></strong>
+                        <span id="study-degree"></span>
+                        <b id="study-function"></b>
+                        <span id="study-next"></span>
+                    </div>
+                    <div id="study-hint"></div>
+                </div>
+                <div class="study-grid">
+                    <div class="study-labels"><b>구성음</b><span>코드 도수</span><span>조성 도수</span></div>
+                    <div id="study-tones" role="group" aria-label="구성음과 도수, 각 음 듣기"></div>
+                </div>
+            </div>
         </section>
     </div>
 
@@ -4075,6 +4156,7 @@
             if (degree >= 0) lastDiatonicDegree = degree;
             document.getElementById('current-chord').textContent = chordLabel(chord);
             drawNow(chord);
+            renderHarmonyStudy(chord);
             chordDisplay.querySelectorAll('[data-degree]').forEach(column => {
                 const active = Number(column.dataset.degree) === degree;
                 column.classList.toggle('selected', active);
@@ -4120,7 +4202,7 @@
         function paintDiatonicKeys(pitches) {
             const down = new Set();
             for (const midi of pitches) down.add(midi % 12);
-            for (const el of chordDisplay.querySelectorAll('[data-pitch]')) {
+            for (const el of document.querySelectorAll('#diatonic-chords-display [data-pitch], #study-tones [data-pitch]')) {
                 const on = down.has(Number(el.dataset.pitch) % 12);
                 if (el.classList.contains('pitch-band')) el.hidden = !on;
                 else el.classList.toggle('key-down', on);
@@ -4313,8 +4395,9 @@
             if (base + intervalSteps[intervals.at(-1)] > pianoHigh) base -= 12;
             const midi = intervals.map(t => base + intervalSteps[t]);
             const isMinor = intervals.includes('♭3');
-            const names = ['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
-            const numeral = isMinor ? names[offset].toLowerCase() : names[offset];
+            const {index,degree} = writtenDegree(displayedChords[0],root,base);
+            const position = degree.slice(0,-1) + romanDegrees[index];
+            const numeral = isMinor ? position.toLowerCase() : position;
             const tail = suffix === 'm7♭5' ? 'ø7' : suffix.replace(/^m/,'').replace('dim','°').replace('aug','+');
             return {root, suffix, intervals, tones, midi, numeral, degree:numeral + tail};
         }
@@ -4332,6 +4415,7 @@
                     beat += duration;
                 }
             });
+            buildOutsideChords();
         }
         function currentHarmony() {
             return stage.steps[stage.selected]?.chord || displayedChords[lastDiatonicDegree];
@@ -4406,6 +4490,10 @@
             }
             group('내 진행',songs);
             group('즐겨찾기 · 기존 다이아토닉',older.map(seq=>({id:'old-'+seq.join(''),title:romanPattern(seq),bars:fullBars(seq)})));
+            group('화성 연습',[{
+                id:'outside-demo', title:'세컨더리 도미넌트와 차용화음', key:'C:Major',
+                hint:'A7 → Dm7 해결과 Fm7의 조성 밖 구성음', bars:fullBars([0,custom(9,'7'),1,custom(5,'m7'),4])
+            }]);
             group('자유 진행 · 곡 연습',freeExamples);
             for (const {title,items} of progressionGroups) {
                 group('다이아토닉 · '+title,items.map(([name,hint,order])=>({
@@ -4640,16 +4728,18 @@
         // 학습과 연주 화면은 하나의 지판, 건반, 코드 진행, 오디오 시계를 공유합니다.
         const tint = interval => ({1:'root',3:'third',5:'fifth',7:'seventh'})[interval?.slice(-1)] || 'other';
         const stepAt = beat => stage.steps[stage.beatMap[beat]];
-        function nextStep() {
-            const step = stage.steps[stage.selected];
+        function nextStep(step = stage.steps[stage.selected]) {
             if (!step) return stepAt(stage.from*4);
+            // 반복 구간 밖에서 따로 미리 듣는 화음은 악보 순서대로 해석합니다.
+            if (step.measure < stage.from || step.measure > stage.to) return stage.steps[step.index+1];
             if (step.start+step.duration >= (stage.to+1)*4) return progression.repeat ? stepAt(stage.from*4) : null;
             return stage.steps[step.index+1];
         }
         function drawNow(chord) {
             el('current-tones').innerHTML = chord.tones.map((note,i)=>{
                 const interval = chord.intervals[i];
-                return `<span data-tint="${tint(interval)}"><b>${musicSpelling(note)}</b><small>${interval}</small></span>`;
+                const out = !stage.on && !inKey(chord.midi[i]) ? ' data-outside title="조성 밖의 음"' : '';
+                return `<span data-tint="${tint(interval)}"${out}><b>${musicSpelling(note)}</b><small>${interval}</small></span>`;
             }).join('<i>–</i>');
             const here = stage.steps[stage.selected];
             el('bar-position').textContent = here ? `${here.measure+1} / ${progression.bars.length} 마디` : '코드 연습';
@@ -4682,11 +4772,149 @@
             const partial=stage.from>0 || stage.to!==progression.bars.length-1;
             el('loop-open').textContent=partial ? `${stage.from+1}–${stage.to+1}마디` : '연습 설정';
         }
+        const resolves = (a,b) => a && b && mod12(b.midi[0]-a.midi[0])===5;
+        function matchingDegree(chord) {
+            return displayedChords.findIndex(c=>
+                mod12(c.midi[0]-chord.midi[0])===0 &&
+                c.intervals.slice(0,3).every((v,j)=>v===chord.intervals[j]) &&
+                (chord.intervals.length===3 || chord.intervals[3]===c.intervals[3]));
+        }
+        // 키의 장음계/자연단음계를 기준으로 판정합니다. 자유 코드나 펜타토닉 선택 자체는 조성 밖의 근거가 아닙니다.
+        function inKey(midi, minor = currentScale.includes('Minor')) {
+            const scale = scaleIntervals[minor ? 'Minor Scale' : 'Major Scale'];
+            return Object.hasOwn(scale, mod12(midi - tonic()));
+        }
+        // 실제 음높이와 음이름을 함께 사용해 같은 높이의 ♯4와 ♭5도 구분합니다.
+        function writtenDegree(chord, rawName, midi) {
+            const letters = 'CDEFGAB';
+            const index = (letters.indexOf(rawName[0])-letters.indexOf(chord.root[0])+7)%7;
+            const delta = mod12(midi - chord.midi[0] - [0,2,4,5,7,9,11][index]+6)-6;
+            const degree = (delta<0 ? '♭' : '♯').repeat(Math.abs(delta)) + (index+1);
+            return {index, delta, degree};
+        }
+        function outsideNotes(chord) {
+            return chord.tones.filter((_,i) => !inKey(chord.midi[i])).map(musicSpelling);
+        }
+        const outsideChords = el('outside-chords');
+        const studyTones = el('study-tones');
+        function buildOutsideChords() {
+            const entries = new Map();
+            for (const {index, chord, measure, beat} of stage.steps) {
+                const name = chordLabel(chord);
+                const notes = outsideNotes(chord);
+                if (!notes.length) continue;
+                if (!entries.has(name)) entries.set(name, {index, notes, positions:[]});
+                entries.get(name).positions.push((measure+1)+'마디 '+(beat+1)+'박');
+            }
+            el('outside-row').hidden = !entries.size;
+            outsideChords.replaceChildren();
+            for (const [name, {index, notes, positions}] of entries) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.first = index;
+                button.dataset.name = name;
+                button.title = name+' 듣기 · 조성 밖의 음 '+notes.join(', ')+' · '+positions.join(', ');
+                button.setAttribute('aria-label',button.title);
+                button.innerHTML = '<b>'+name+'</b><small>'+notes.join(' · ')+'</small>';
+                outsideChords.append(button);
+            }
+        }
+
+        function studyFunction(chord, next, after, outside) {
+            const minor = currentScale.includes('Minor');
+            const key = musicSpelling(currentRoot);
+            const offset = mod12(chord.midi[0]-tonic());
+            const degree = matchingDegree(chord);
+            const third = musicSpelling(chord.tones[1]);
+            const dominant = ['7','9','7♭9','7♯9'].includes(chord.suffix);
+            const majorV = dominant || chord.suffix === '';
+            const followsFifth = resolves(chord,next) && writtenDegree(chord,next.root,next.midi[0]).degree === '4';
+            const result = (kind, hint, roman=chord.degree) => ({kind, hint, roman});
+            if (!outside.length) {
+                if (degree < 0) return result('다이아토닉','모든 구성음이 현재 조의 음계에 속합니다.');
+                const group = functionGroups[minor?'minor':'major'][degree];
+                const type = [0,3,4].includes(degree) ? '대표화음' : '대리화음';
+                let hint = displayedChords[degree].degreeName[0]+' 위의 '+type;
+                if (minor && degree === 4) hint += ' · 자연단음계의 v에는 이끎음이 없습니다.';
+                if (dominant && followsFifth) hint += ' · '+third+' → '+musicSpelling(next.root)+' 반음 상승';
+                return result('다이아토닉 · '+functionNames[group],hint);
+            }
+            if (minor && offset===7 && majorV && chord.midi.every(n=>inKey(n) || mod12(n-tonic())===11))
+                return result('단조의 딸림화음',key+' 화성단음계의 이끎음 '+third+'에서 '+key+'까지 반음 올라갑니다.');
+            if (minor && offset===11 && ['dim','dim7'].includes(chord.suffix) && chord.numeral==='vii')
+                return result('단조의 이끎화음',key+' 화성단음계의 이끎음 위에 쌓은 감화음입니다.');
+            if (majorV && offset!==7 && followsFifth) {
+                const target = displayedChords.find(c=>c.root===next.root &&
+                    ['3','♭3'].includes(c.intervals[1]) && c.intervals[1]===next.intervals[1] && next.intervals[2]==='5');
+                if (target) return result('세컨더리 도미넌트',
+                    chordLabel(chord)+'의 3도 '+third+'에서 '+chordLabel(next)+'의 근음 '+musicSpelling(next.root)+'까지 반음 올려 보세요.',
+                    'V'+chord.suffix+'/'+target.numeral);
+            }
+            if (['m7','m7♭5','m9'].includes(chord.suffix) && next?.suffix==='7' &&
+                resolves(chord,next) && resolves(next,after))
+                return result('관련 ii–V',chordLabel(chord)+' → '+chordLabel(next)+' → '+chordLabel(after)+' 진행에서 ii에 해당합니다.');
+            if (chord.midi.every(n=>inKey(n,!minor))) {
+                const parallel = key+(minor?'장조':'단조');
+                let hint = parallel+'에서 빌려온 화음으로 볼 수 있습니다.';
+                const from = next ? chord.midi.findIndex(n=>!inKey(n) && mod12(n-next.midi[0])===1) : -1;
+                if (from >= 0) hint += ' '+musicSpelling(chord.tones[from])+' → '+musicSpelling(next.root)+' 반음 하행';
+                return result('차용화음',hint);
+            }
+            return result('기능 미분류','현재 진행만으로는 이 화음의 기능을 특정하기 어렵습니다.');
+        }
+        function renderHarmonyStudy(chord) {
+            if (stage.on) return;
+            const here = stage.steps[stage.selected];
+            const next = here && nextStep(here);
+            const after = next && nextStep(next);
+            const outside = outsideNotes(chord);
+            const name = chordLabel(chord);
+            const {kind, hint, roman} = studyFunction(chord,next?.chord,after?.chord,outside);
+            for (const button of outsideChords.children)
+                button.setAttribute('aria-pressed',String(button.dataset.name === name));
+            el('study-name').textContent = name;
+            el('study-key').textContent = musicSpelling(currentRoot)+(currentScale.includes('Minor')?' 자연단음계':' 장음계');
+            el('study-position').textContent = here ? (here.measure+1)+'마디 '+(here.beat+1)+'박' : '';
+            el('study-degree').textContent = roman;
+            el('study-function').textContent = kind;
+            el('study-next').textContent = next ? '→ '+chordLabel(next.chord) : '';
+            el('study-hint').textContent = hint;
+            el('outside-label').hidden = !outside.length;
+            el('outside-label').textContent = '조성 밖의 음  '+outside.join(' · ');
+            // 버튼을 재사용해 코드가 바뀌어도 키보드 포커스와 누름을 유지합니다.
+            chord.midi.forEach((midi,i) => {
+                const button = studyTones.children[i] || studyTones.appendChild(document.createElement('button'));
+                const note = musicSpelling(chord.tones[i]);
+                const interval = chord.intervals[i];
+                const keyDegree = writtenDegree(displayedChords[0],chord.tones[i],midi).degree;
+                const foreign = !inKey(midi);
+                button.type = 'button';
+                button.hidden = false;
+                button.dataset.pitch = midi;
+                button.dataset.tint = tint(interval);
+                button.toggleAttribute('data-outside',foreign);
+                button.title = note+' 듣기 · 코드 도수 '+interval+' · 조성 도수 '+keyDegree+(foreign?' · 조성 밖의 음':'');
+                button.setAttribute('aria-label',button.title);
+                button.innerHTML = '<b>'+note+'</b><span>'+interval+'</span><span>'+keyDegree+'</span>';
+            });
+            for (let i=chord.midi.length; i<studyTones.children.length; i++) studyTones.children[i].hidden = true;
+        }
+        bindSoundControl(studyTones,(button,hold)=>{
+            const midi = Number(button.dataset.pitch);
+            stopSequence();
+            trackPitch(midi);
+            playPreview([midi],button,hold);
+        });
+        bindSoundControl(outsideChords,(button,hold)=>{
+            // 같은 화음이 반복될 때는 현재 위치 다음의 같은 화음으로 이동합니다.
+            const next = stage.steps.find(step=>step.index>stage.selected && chordLabel(step.chord)===button.dataset.name);
+            selectChartStep(next?.index ?? Number(button.dataset.first),hold);
+        });
+
         // 기본 분류는 학습 표와 동일합니다. 조 밖의 ii–V가 진행 안에서 풀릴 때만 목적 화음을 기준으로 표시합니다.
         function chartFunction(index) {
             const step=stage.steps[index], chord=step.chord;
             const next=stage.steps[index+1]?.chord, after=stage.steps[index+2]?.chord;
-            const resolves=(a,b)=>a && b && mod12(b.midi[0]-a.midi[0])===5;
             const offset=mod12(chord.midi[0]-tonic());
             const dominant=['7','9','7♭9','7♯9','7sus4'].includes(chord.suffix);
             if (dominant && offset===7) return ['D',true,'딸림화음'];
@@ -4695,10 +4923,7 @@
             if (step.degree<0 && ['m7','m7♭5','m9'].includes(chord.suffix) &&
                 next?.suffix==='7' && resolves(chord,next) && resolves(next,after))
                 return ['SD',false,chordLabel(after)+'로 향하는 ii–V의 ii'];
-            const degree=step.degree>=0?step.degree:displayedChords.findIndex(c=>
-                mod12(c.midi[0]-chord.midi[0])===0 &&
-                c.intervals.slice(0,3).every((v,j)=>v===chord.intervals[j]) &&
-                (chord.intervals.length===3 || chord.intervals[3]===c.intervals[3]));
+            const degree=step.degree>=0?step.degree:matchingDegree(chord);
             if (degree<0) return ['?',false,'기능 미분류'];
             const group=functionGroups[currentScale.includes('Minor')?'minor':'major'][degree];
             const primary=[0,3,4].includes(degree);
@@ -4748,14 +4973,14 @@
             refreshHarmony();
             startSound(chord.midi,null,hold,false,chord);
         }
-        bindSoundControl(sequenceEl,(button,hold)=>{
-            const index=Number(button.dataset.step);
+        function selectChartStep(index,hold) {
             const step=stage.steps[index];
             if (!el('sequence-editor').hidden) { stage.edit=step.measure; drawEditor(); }
             if (!progression.playing) return previewStep(index,hold);
             if (step.measure<stage.from || step.measure>stage.to) setRange(0,progression.bars.length-1,false);
             begin(step.start,0);
-        });
+        }
+        bindSoundControl(sequenceEl,(button,hold)=>selectChartStep(Number(button.dataset.step),hold));
         function setRange(from,to,reset=true) {
             stage.from=from;
             stage.to=to;
@@ -4949,6 +5174,14 @@
 
         // 곡 연습 링크로 들어와도 재생은 사용자가 직접 시작합니다.
         function openPracticeLink() {
+            if (location.hash === '#study/outside-demo') {
+                if (stage.on) toggleMode(false);
+                loadPattern('outside-demo');
+                stage.selected = 1;
+                refreshHarmony();
+                requestAnimationFrame(()=>el('harmony-study').scrollIntoView({block:'center'}));
+                return;
+            }
             const match=/^#play(?:\/(twoA|twoB|[1-7]+))?(?:\/(root|third|line|mix|tones|guide))?$/.exec(location.hash);
             if (!match) return;
             if (match[1] && patternMap.has(match[1])) loadPattern(match[1]);
@@ -5443,10 +5676,7 @@
 
             // 같은 반음 거리여도 음이름에 따라 달라지는 도수(예: C–F♯와 C–G♭)를 구분합니다.
             function relativeDegree(chord, rawName) {
-                const letters = 'CDEFGAB';
-                const index = (letters.indexOf(rawName[0])-letters.indexOf(chord.root[0])+7)%7;
-                const delta = mod12(midi - chord.midi[0] - [0,2,4,5,7,9,11][index]+6)-6;
-                const degree = (delta<0 ? '♭' : '♯').repeat(Math.abs(delta)) + (index+1);
+                const {index,delta,degree} = writtenDegree(chord,rawName,midi);
                 const major = ![0,3,4].includes(index);
                 const kind = delta>0 ? '증'.repeat(delta) : '감'.repeat(Math.max(0,-delta-Number(major)));
                 return [degree, names[degree] || kind+(index+1)+'도'];
