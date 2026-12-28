@@ -1584,6 +1584,7 @@
             #practice .guide-row #foundation {max-width:none;}
         }
     </style>
+    <link rel="stylesheet" href="trainer.css">
 </head>
 <body>
 
@@ -1606,7 +1607,10 @@
             </section>
         </div>
         <div class="app-actions">
-        <button id="guitar-toggle" type="button" class="opt-btn" aria-controls="guitar-strip" aria-pressed="false" aria-label="기타 입력" title="기타 입력 · 마이크 권한을 허용하면 단음을 감지합니다">
+        <button id="train-toggle" type="button" aria-expanded="false" aria-controls="trainer" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>훈련
+            </button>
+            <button id="guitar-toggle" type="button" class="opt-btn" aria-controls="guitar-strip" aria-pressed="false" aria-label="기타 입력" title="기타 입력 · 마이크 권한을 허용하면 단음을 감지합니다">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg><span>기타 입력</span>
         </button>
         <button id="wide" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
@@ -1828,6 +1832,98 @@
         </div>
         <div id="note-context" hidden></div>
     </section>
+
+    <section id="trainer" aria-label="지판 훈련" hidden>
+        <div class="tr-bar">
+            <select id="tr-mode" aria-label="훈련 프로그램">
+                <option value="notes">01　지판 암기</option>
+                <option value="octave">02　옥타브 연결</option>
+                <option value="interval">03　인터벌</option>
+                <option value="move">04　포지션 이동</option>
+                <option value="target">05　코드톤 공략</option>
+                <option value="combo">06　종합 즉흥연주</option>
+            </select>
+            <button id="tr-options" aria-controls="tr-config" aria-expanded="true">조건</button>
+            <button id="tr-log" aria-haspopup="dialog">기록</button>
+            <span id="tr-brief"></span>
+            <button id="tr-go">시작</button>
+            <button id="tr-exit" title="기존 자유 연주 화면으로 돌아가기">닫기</button>
+        </div>
+        <div id="tr-config">
+            <label data-for="notes">방향 <select id="tr-direction">
+                <option value="mix">양방향</option><option value="find">음 → 위치</option><option value="read">위치 → 음</option>
+            </select></label>
+            <label data-for="notes interval">단계 <select id="tr-level"></select></label>
+            <label data-for="octave">이동 <select id="tr-jump">
+                <option value="up">한 옥타브 위</option><option value="down">한 옥타브 아래</option>
+                <option value="same">같은 높이 · 다른 줄</option><option value="trace">근음 추적</option>
+            </select></label>
+            <label data-for="interval">근음 <select id="tr-anchor">
+                <option value="both">5·6번줄</option><option value="6">6번줄</option><option value="5">5번줄</option>
+            </select></label>
+            <label data-for="quiz">프렛 <select id="tr-span">
+                <option>0–11</option><option>1–12</option><option>12–23</option><option>13–24</option>
+            </select></label>
+            <label data-for="quiz">문제 <select id="tr-count"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></label>
+            <label data-for="quiz">제한 <select id="tr-limit">
+                <option value="0">없음</option><option value="10">10초</option><option value="5">5초</option><option value="3">3초</option><option value="2">2초</option>
+            </select></label>
+            <label data-for="quiz"><input type="checkbox" id="tr-weak">취약 문제 우선</label>
+            <label data-for="quiz"><input type="checkbox" id="tr-auto" checked>정답 시 자동 진행</label>
+            <label data-for="move combo">이동 <select id="tr-move">
+                <option value="adjacent">인접 왕복</option><option value="linear">순차 이동</option>
+                <option value="random">무작위</option><option value="octaves">옥타브 왕복</option>
+                <option value="custom">두 영역 교대</option><option value="forms">CAGED 폼</option>
+            </select></label>
+            <label data-for="move combo">간격 <select id="tr-bars">
+                <option value="1">1마디</option><option value="2" selected>2마디</option><option value="4">4마디</option>
+            </select></label>
+            <label data-for="band" id="tr-range">프렛 <select id="tr-lo" aria-label="시작 프렛"></select>–<select id="tr-hi" aria-label="끝 프렛"></select></label>
+            <label id="tr-range2" hidden>두 번째 <select id="tr-lo2" aria-label="두 번째 시작 프렛"></select>–<select id="tr-hi2" aria-label="두 번째 끝 프렛"></select></label>
+            <label data-for="target combo">목표 <select id="tr-tones">
+                <option value="1">근음</option><option value="3" selected>3도</option><option value="135">1·3·5도</option>
+                <option value="37">3·7도</option><option value="all">모든 구성음</option>
+            </select></label>
+            <label data-for="target combo">박자 <select id="tr-beats">
+                <option value="change">코드 시작</option><option value="1">1박</option><option value="2">2박</option>
+                <option value="3" selected>3박</option><option value="4">4박</option><option value="13">1·3박</option>
+            </select></label>
+            <label data-for="target combo"><input type="checkbox" id="tr-alternate" checked>자유 마디 교대</label>
+            <label data-for="band">힌트 <select id="tr-hints">
+                <option value="full">음계 + 코드톤</option><option value="less">구성음만</option>
+                <option value="ring">조준선만</option><option value="off">문장만</option>
+            </select></label>
+            <label data-for="all">입력 <select id="tr-source"></select></label>
+            <label id="tr-lead" hidden><input type="checkbox" id="tr-prep" checked>첫 박 준비 1마디</label>
+            <label id="tr-delay" hidden>입력 지연 <input type="number" id="tr-latency" min="0" max="250" step="5" value="70">ms</label>
+            <span id="tr-help"></span>
+        </div>
+        <div id="tr-stage" hidden>
+            <div id="tr-track" hidden></div>
+            <div class="tr-mission">
+                <span id="tr-counter"></span>
+                <strong id="tr-prompt" role="status"></strong>
+                <span id="tr-score"></span>
+            </div>
+            <div id="tr-extra">
+                <span id="tr-detail"></span>
+                <span id="tr-actions"></span>
+            </div>
+            <div id="tr-answers" hidden></div>
+            <div id="tr-time" hidden><i></i></div>
+        </div>
+        <div id="tr-notice" role="status" hidden></div>
+    </section>
+
+    <dialog id="tr-history" aria-labelledby="tr-history-title">
+        <div class="tr-bar"><h2 id="tr-history-title">훈련 기록</h2><button id="tr-close">닫기</button></div>
+        <div id="tr-report"></div>
+        <div class="tr-backup">
+            <button id="tr-export">기록 내보내기</button><button id="tr-import">기록 가져오기</button>
+            <input type="file" id="tr-file" accept=".json,application/json" hidden>
+            <span id="tr-file-status" role="status"></span>
+        </div>
+    </dialog>
 
     <section id="guitar-strip" aria-label="기타 단음 감지" hidden>
         <div id="guitar-source" hidden>
@@ -2800,6 +2896,7 @@
 
         function applyTuning(midi, presetId = 'custom', preferFlats = false) {
             if (!validTuningMidi(midi)) return;
+            window.CMTrainer?.retune();
             stopAllGuitarNotes();
             trackPitch(null);
             openStringMidi = [...midi];
@@ -4395,6 +4492,7 @@
                 else delete key.dataset.tint;
             }
             drawCoach(chord,analysis);
+            window.CMTrainer?.redraw();
             guitarInput.refresh();
             updateSequenceFocus();
             renderNoteContext();
@@ -5377,7 +5475,7 @@
             };
             document.addEventListener('fullscreenchange',()=>el('wide').title=document.fullscreenElement?'전체 화면 종료':'전체 화면');
             window.addEventListener('keydown',e=>{
-                if (e.defaultPrevented || e.isComposing || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey ||
+                if (window.CMTrainer?.blocksPlay() || e.defaultPrevented || e.isComposing || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey ||
                     e.target.closest('input,select,textarea,[contenteditable],button:focus-visible,[role=listbox]')) return;
                 e.preventDefault();
                 if (!e.repeat) playButton.click();
@@ -5677,6 +5775,7 @@
         function advancePass() {
             const {bpm,key,time}=clock.pending;
             clock.pending=null;
+            window.CMTrainer?.advance();
             clock.origin=time;
             clock.anchor=clock.first=stage.from*4;
             clock.next=clock.anchor+1;
@@ -5734,6 +5833,7 @@
                     sequenceEl.style.setProperty('--elapsed',Math.min(1,(beat-step.start+pos-n)/step.duration));
                 }
             }
+            if (progression.playing) window.CMTrainer?.tick(pos);
             clock.frame=requestAnimationFrame(paintClock);
         }
         function startClock(at) {
@@ -5752,6 +5852,8 @@
             }
         }
         function begin(beat,count) {
+            if (window.CMTrainer?.ready() === false) return;
+            if (window.CMTrainer?.leadIn()) count=Math.max(count,1);
             cancelBand();
             releaseSound(true);
             progression.index=-1;
@@ -5763,6 +5865,7 @@
             updatePlayButtons(true);
             sequenceEl.style.setProperty('--elapsed',0);
             refreshHarmony();
+            window.CMTrainer?.begin(beat);
             startClock(beat-count*4);
         }
         function resyncTransport(bpm=progression.bpm) {
@@ -5782,11 +5885,13 @@
                 }
                 progression.index=-1;
             }
+            window.CMTrainer?.resync(pos);
             startClock(pos);
         }
         function stopSequence() {
             if (!running()) return;
             cancelBand();
+            window.CMTrainer?.finish();
             clock.counting=clock.clicks=progression.playing=false;
             progression.index=-1;
             updatePlayButtons(false);
@@ -5968,6 +6073,7 @@
                 const s = session;
                 session = null;
                 if (s) {
+                    window.CMTrainer?.disconnect();
                     cancelAnimationFrame(s.frame);
                     s.stream?.getTracks().forEach(track => track.stop());
                     for (const node of s.nodes) node.disconnect();
@@ -6023,6 +6129,7 @@
                 const next = s.trackNote(pitch,now);
                 if (next === midi) return;
                 midi = next;
+                if (midi != null) window.CMTrainer?.heard(midi);
                 paint();
                 if (midi == null) message(waiting);
             }
@@ -6111,7 +6218,7 @@
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden && session?.stream) stop();
             });
-            return {refresh: () => { if (midi != null) paint(); }};
+            return {refresh: () => { if (midi != null) paint(); }, ready: () => !!session?.stream};
         })();
 
         restoreTuning();
@@ -6125,5 +6232,7 @@
         updateAndShow();
         openPracticeLink();
     </script>
+    <script src="trainer-engine.js"></script>
+    <script src="trainer.js"></script>
 </body>
 </html>
