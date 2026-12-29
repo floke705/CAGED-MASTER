@@ -153,25 +153,55 @@ test('Relative keys share coordinates for all 12 keys, both scales, and both sta
     }
 });
 
-test('04 and 06 alternate as configured, 05 stays put, chord targets only use exact diagonal coordinates',()=>{
-    for (const mode of ['move','target','combo']) for (const move of ['diag5','diag6']) {
+test('04 and 06 alternate as configured, combo goals retain exact diagonal coordinates',()=>{
+    for (const mode of ['move','combo']) for (const move of ['diag5','diag6']) {
         for (const bars of [1,2,4]) for (const minor of [true,false]) {
             const cfg={...diag,mode,move,bars,minor,tonic:minor?57:48,alternate:false};
             const zones=E.regions(E.board(standard),minor?minorFull:full,cfg);
             const first=move==='diag5'?5:6;
-            assert.equal(zones.length,mode==='target'?1:2);
+            assert.equal(zones.length,2);
             for(let bar=0;bar<16;bar++) {
                 const a=E.plan(cfg,zones,step,bar,2);
-                const other=mode!=='target' && Math.floor(bar/bars)%2;
+                const other=Math.floor(bar/bars)%2;
                 assert.equal(a.zone.anchor.s+1,other?11-first:first);
                 if (mode==='move') assert.ok(a.free && !a.point);
                 else {
                     assert.ok(a.zone.points.includes(a.point));
                     assert.equal(a.point.pc,0);
                     assert.equal(a.role,'♭3');
+                    assert.ok(E.matches(a,a.point.midi,a.point));
+                    assert.ok(!E.matches(a,a.point.midi+12));
+                    assert.ok(!E.matches(a,a.point.midi,{s:(a.point.s+1)%6,f:a.point.f}));
                 }
             }
         }
+    }
+});
+
+test('05 shows the chosen chord tone at all matching frets even outside the key or a legacy range',()=>{
+    const cfg={...diag,mode:'target',lo:5,hi:9,alternate:false};
+    for (const tuning of [standard,dropD]) {
+        const board=E.board(tuning);
+        const zones=E.regions(board,scale,cfg);
+        assert.equal(zones.length,1);
+        assert.equal(zones[0].points.length,150);
+        for (let pc=0;pc<12;pc++) {
+            const here={beat:0,chord:{intervals:['1','3','5'],midi:[44+pc,48+pc,51+pc]}};
+            const g=E.plan(cfg,zones,here,0,2);
+            assert.deepEqual(g.targets,board.filter(p=>p.pc===pc));
+            assert.equal(new Set(g.targets.map(p=>p.s)).size,6);
+            for (const p of board) {
+                assert.equal(E.matches(g,p.midi,p),p.pc===pc);
+                assert.equal(E.matches(g,p.midi),p.pc===pc);
+            }
+        }
+        const cMajor={beat:0,chord:{intervals:['1','3','5'],midi:[48,52,55]}};
+        const e=E.plan(cfg,zones,cMajor,0,2);
+        assert.ok(e.targets.some(p=>p.f===0));
+        assert.ok(e.targets.some(p=>p.f===24));
+        assert.equal(e.targets.length,tuning===standard?14:13);
+        assert.equal(E.plan({...cfg,tones:'7'},zones,cMajor,0,2).reason,'chord');
+        assert.ok(!E.plan({...cfg,alternate:true},zones,cMajor,0,2).targets);
     }
 });
 

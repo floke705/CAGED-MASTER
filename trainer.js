@@ -8,13 +8,13 @@ window.CMTrainer = (() => {
     const panel = el('trainer'), toggle = el('train-toggle');
     const mode = () => val('mode');
     const quiz = () => ['notes','octave','interval'].includes(mode());
-    const movement = () => mode()==='target' ? val('fixed') : val('move');
+    const movement = () => mode()==='target' ? 'whole' : val('move');
     const diagonal = () => !quiz() && E.isDiagonal(movement());
     const on = () => !panel.hidden;
     const byMic = () => val('source')==='guitar';
     const manual = () => val('source')==='self';
-    const goalPitch = g => noteWithOctave(g.chord.tones[g.k],g.point.midi);
-    const goalName = g => pointName(g.point)+' · '+goalPitch(g);
+    const goalPitch = g => g.zone.whole ? musicSpelling(g.chord.tones[g.k]) : noteWithOctave(g.chord.tones[g.k],g.point.midi);
+    const goalName = g => g.zone.whole ? goalPitch(g) : pointName(g.point)+' · '+goalPitch(g);
     const pointName = p => (p.s+1)+'번줄 '+p.f+'프렛';
     const pitch = p => noteWithOctave(chromaticScale[p.pc],p.midi);
     const pcName = p => musicSpelling(chromaticScale[p.pc]);
@@ -48,7 +48,10 @@ window.CMTrainer = (() => {
             data.sessions.every(s=>s && Object.hasOwn(modes,s.mode) &&
                 integer(s.date,1,9e12) && integer(s.duration,0,9e12) &&
                 Array.isArray(s.rows) && s.rows.length<=2000 && s.rows.every(r=>r &&
-                    typeof r.ok==='boolean' && integer(r.s,0,5) && integer(r.f,0,24) && integer(r.midi,0,160) &&
+                    typeof r.ok==='boolean' && (
+                        (integer(r.s,0,5) && integer(r.f,0,24) && integer(r.midi,0,160)) ||
+                        (s.mode==='target' && r.s===null && r.f===null && r.id==='' && integer(r.pc,0,11) &&
+                            (r.ok ? integer(r.midi,0,160) && E.mod(r.midi)===r.pc : r.midi===null))) &&
                     typeof r.id==='string' && r.id.length<=100 && /^[a-z0-9/♯♭-]*$/.test(r.id) &&
                     typeof r.degree==='string' && r.degree.length<10 && /^[0-9♯♭]*$/.test(r.degree) &&
                     integer(r.ms,0,9e12) && (r.offset===null || integer(r.offset,-1000,1000))));
@@ -104,7 +107,7 @@ window.CMTrainer = (() => {
         info('누적',sessions);
         const areas = new Map(), roles = new Map();
         for (const row of rows) {
-            for (const [groups,key] of [[areas,E.loc(row)],[roles,row.degree]]) {
+            for (const [groups,key] of [[areas,row.s===null?null:E.loc(row)],[roles,row.degree]]) {
                 if (!key) continue;
                 if (!groups.has(key)) groups.set(key,[]);
                 groups.get(key).push(row);
@@ -131,7 +134,7 @@ window.CMTrainer = (() => {
             }
         }
         wrap.append(map);
-        out.append(wrap,node('p','숫자는 시도 횟수입니다. 초록은 안정적, 노랑은 복습 권장, 빨강은 집중 연습을 뜻합니다. 기타 입력은 문제의 목표 위치에 집계합니다.'));
+        out.append(wrap,node('p','숫자는 시도 횟수입니다. 초록은 안정적, 노랑은 복습 권장, 빨강은 집중 연습을 뜻합니다. 전체 지판 훈련은 직접 누른 위치만 이 표에 집계합니다.'));
         const slow = weak(areas).filter(([,r])=>risk(r)>=1/3).slice(0,3);
         const role = weak(roles).find(([,r])=>risk(r)>=1/3);
         if (slow.length) out.append(node('p','다시 짚어볼 위치　'+slow.map(([,r])=>pointName(r[0])).join(' · ')+(role?'　/　'+role[0]+'도':''),'tr-review'));
@@ -197,11 +200,20 @@ window.CMTrainer = (() => {
         octave:'표시된 음에서 출발해 지정된 줄로 옮기세요. 근음 추적은 5·6번줄에서 출발해 같은 이름의 음을 찾습니다.',
         interval:'R을 기준으로 지정된 줄에서 위쪽 음정을 찾으세요. 1도는 한 옥타브 위의 근음입니다.',
         move:'밝은 영역에서 짧은 멜로디를 만들고 다음 영역으로 이어 보세요. 머무는 마디 수를 선택할 수 있습니다.',
-        target:'원하는 멜로디를 연주하다가 표시된 박자에 목표음을 짚으세요. 코드에 없는 도수는 쉽니다.',
+        target:'전체 지판에서 같은 음이름의 과녁 중 하나만 맞히세요. 줄과 옥타브는 자유입니다. 코드에 없는 도수는 쉽니다.',
         combo:'지정된 영역에서 즉흥연주하며 표시된 박자에 목표음을 짚으세요. 다음 영역과 음을 미리 안내합니다.'
     };
+    // 05에 들어갈 때만 음이름을 기본으로 선택하고, 나갈 때 이전 표시 방식을 복원한다.
+    let previousView=null;
+    function targetView(enter) {
+        if (enter===(previousView!==null)) return;
+        const view=enter?'NOTE':previousView;
+        previousView=enter?selectedViewOpt:null;
+        if (selectedViewOpt!==view) document.querySelector('.guide-row .view-btn[data-val="'+view+'"]').click();
+    }
     function configure() {
         const m=mode();
+        targetView(m==='target');
         if(lastMode!==m) {
             if (labels[lastMode]) levelMemory[lastMode]=val('level');
             if (labels[m]) {
@@ -210,8 +222,7 @@ window.CMTrainer = (() => {
             }
             ui('source').replaceChildren(...(quiz()?[opt('touch','지판 터치'),opt('guitar','기타 단음'),opt('self','직접 확인')]:
                 [opt('self','채점 없이 연주'),...(m==='move'?[]:[opt('touch','지판 터치'),opt('guitar','기타 단음')])]));
-            if (m==='target') {ui('lo').value=5;ui('hi').value=9;}
-            else if (!quiz()) {ui('lo').value=1;ui('hi').value=15;}
+            if (['move','combo'].includes(m)) {ui('lo').value=1;ui('hi').value=15;}
             lastMode=m;
         }
         for(const label of panel.querySelectorAll('[data-for]')) {
@@ -233,7 +244,6 @@ window.CMTrainer = (() => {
         if (diagonal()) {
             help={
                 move:'두 대각선을 번갈아 연주하세요. 같은 멜로디를 다음 위치에서 이어 보세요.',
-                target:'한 대각선에서 현재 코드의 목표음을 짚으세요.',
                 combo:'대각선을 옮기며 지정된 박자에 현재 코드의 목표음을 짚으세요.'
             }[m];
             if (val('hints')==='full') help+=' 얇은 테두리는 현재 코드톤입니다.';
@@ -243,7 +253,7 @@ window.CMTrainer = (() => {
             if (ui('alternate').checked) help+=' 첫 마디는 자유, 둘째 마디는 목표입니다.';
             if (val('hints')!=='off') help+=' 과녁은 목표 2박 전에 돌기 시작합니다.';
         }
-        if (byMic()) help+=' 상단 기타 입력을 켜세요. 단음의 높이만 판정하므로 줄은 직접 확인하세요.'+
+        if (byMic()) help+=' 상단 기타 입력을 켜세요.'+(m==='target'?'':' 단음의 높이만 판정하므로 줄은 직접 확인하세요.')+
             (quiz()?' 음 사이를 끊어 주세요.':' 헤드폰을 사용하고 반복음은 소리를 끊어 주세요.');
         if (m==='notes' && val('direction')!=='find' && byMic()) help+=' 음이름 문제는 화면 보기로 답합니다.';
         if (!quiz() && !manual()) help+=' 허용 오차는 한 박의 ±36%이며 최대 ±220ms입니다.';
@@ -268,6 +278,7 @@ window.CMTrainer = (() => {
         if (active) stop();
         clearPath();
         panel.hidden=true;
+        targetView(false);
         toggle.setAttribute('aria-expanded','false');
         document.body.classList.remove('tr-quiz','tr-band');
         toggle.focus({preventScroll:true});
@@ -323,6 +334,7 @@ window.CMTrainer = (() => {
     function record(to,ok,ms,id='',degree='',offset=null) {
         const {s,f,midi}=to;
         const r={s,f,midi,id,degree,ms:Math.round(ms),ok,offset};
+        if (s===null) r.pc=to.pc;
         active.rows.push(r);
         if (active.rows.length>2000) active.rows.shift();
         if (id) reviews[id]=E.review(reviews[id],ok,r.ms);
@@ -354,7 +366,7 @@ window.CMTrainer = (() => {
         const stats=metrics(rows);
         const missed=rows.filter(r=>!r.ok);
         const slow=rows.filter(r=>r.ok && r.ms>=3000);
-        const weak=[...new Set([...missed,...slow].map(pointName))].slice(0,3);
+        const weak=[...new Set([...missed,...slow].map(p=>p.s===null?pcName(p):pointName(p)))].slice(0,3);
         const summary=(quiz()?stats[1]:stats[3]).join(' ');
         set('detail',rows.length ? summary+(weak.length?'　다시 연습할 위치　'+weak.join(' · '):''):'조건을 조정하거나 다시 시작하세요.');
         ui('answers').hidden=ui('track').hidden=ui('time').hidden=true;
@@ -581,7 +593,7 @@ window.CMTrainer = (() => {
     }
     const noPath='현재 튜닝으로는 이 대각선 전체를 0~24프렛에 놓을 수 없습니다. 다른 운지나 튜닝을 선택하세요.';
     function clearPath() {
-        document.body.classList.remove('tr-diagonal');
+        document.body.classList.remove('tr-diagonal','tr-whole');
         ui('path').hidden=true;
         clearMarks();
     }
@@ -592,10 +604,21 @@ window.CMTrainer = (() => {
         const major=musicSpelling(scalePitch(zone.anchor.midi).name);
         set('key',name+(minor?' 마이너':' 메이저')+(currentScale.includes('Pentatonic')?' 펜타토닉':''));
         set('tonic','으뜸음 '+name);
+        ui('penta').hidden=mode()!=='move';
+        ui('others').hidden=mode()==='move' && currentScale.includes('Pentatonic');
         set('anchor-info',minor ? major+' 메이저와 같은 운지' : '');
     }
     function preview() {
         if (!on() || active || !ui('stage').hidden) return;
+        if (mode()==='target') {
+            clearPath();
+            document.body.classList.add('tr-whole');
+            const [zone]=zonesFor(bandSettings());
+            set('brief',zone.label+' · 모든 옥타브');
+            paintZone(zone,currentHarmony(),val('hints'));
+            return;
+        }
+        document.body.classList.remove('tr-whole');
         if (!diagonal()) return clearPath();
         const [zone]=zonesFor(bandSettings());
         if (!zone) {
@@ -613,6 +636,7 @@ window.CMTrainer = (() => {
         if (quiz() || !checkSource()) return false;
         const cfg=bandSettings();
         let msg='';
+        if (cfg.mode==='target') return true;
         if (E.isDiagonal(cfg.move)) {
             if (!zonesFor(cfg).length) msg=noPath;
         } else if (cfg.move==='forms' && !supportsCagedForms()) msg='현재 튜닝에서는 폼 이동을 쓸 수 없습니다. 인접 왕복을 선택하세요.';
@@ -620,7 +644,7 @@ window.CMTrainer = (() => {
             msg='각 연주 영역은 4개 이상의 프렛을 포함해야 합니다.';
         else if(cfg.move==='octaves' && cfg.hi>12) msg='옥타브 이동은 시작 영역이 12프렛 이하여야 합니다.';
         else if(cfg.move==='custom' && cfg.lo===cfg.lo2 && cfg.hi===cfg.hi2) msg='두 영역을 다르게 지정하세요.';
-        else if(zonesFor(cfg).length<(cfg.move==='fixed'?1:2)) msg='이동 가능한 영역이 부족합니다. 프렛 범위를 넓혀 주세요.';
+        else if(zonesFor(cfg).length<2) msg='이동 가능한 영역이 부족합니다. 프렛 범위를 넓혀 주세요.';
         if (msg) { options(true); notice(msg); return false; }
         return true;
     }
@@ -631,12 +655,15 @@ window.CMTrainer = (() => {
         timed={cfg, zones:zonesFor(cfg), startBar:Math.floor(beat/4), floor:beat, pass:0, last:-Infinity,
             queue:[], beat:null, cues:[], scale:currentScale, root:currentRoot};
         cache=null;
+        if (cfg.mode==='target') document.body.classList.add('tr-whole');
         if (E.isDiagonal(cfg.move)) showPath(timed.zones[0]);
         set('brief',ui('source').selectedOptions[0].text+'  ·  '+(mode()==='move'?'영역 이동':ui('beats').selectedOptions[0].text+' 공략'));
         set('detail',manual()?'과녁이 2박 동안 좁아집니다. 중심이 빨갛게 빛날 때 연주하세요.':'목표 박자에 지정된 '+(byMic()?'높이의 음을 연주하세요.':'위치를 누르세요.'));
         if(mode()==='move') set('detail',E.isDiagonal(cfg.move)?
             '으뜸음을 찾고 짧은 멜로디를 다음 대각선으로 연결하세요.':'밝은 영역을 따라 연주하고 다음 위치로 연결하세요.');
         else if(val('hints')==='off' && manual()) set('detail','문장과 반주를 따라 목표음에 도착하세요.');
+        if (cfg.mode==='target') set('detail',val('hints')==='off'?'목표음의 줄과 옥타브는 자유입니다.':
+            '2박 뒤 과녁이 빨갛게 빛날 때 한 곳만 '+(val('source')==='touch'?'누르세요.':'연주하세요.'));
     }
     function advance() {
         if(!timed) return;
@@ -696,20 +723,21 @@ window.CMTrainer = (() => {
     function hitTarget(midi,p) {
         if (!timed || !progression.playing) return;
         const time=audioCtx.currentTime-timed.cfg.lag;
-        const hit=timed.queue.find(a=>!a.done && Math.abs(time-a.when)<=a.tolerance &&
-            (p?E.loc(p)===E.loc(a.point):midi===a.point.midi));
+        const hit=timed.queue.find(a=>!a.done && Math.abs(time-a.when)<=a.tolerance && E.matches(a,midi,p));
         if (!hit) return;
         hit.done=true;
         const delta=Math.round((time-hit.when)*1000);
-        record(hit.point,true,0,'',hit.role,delta);
-        set('detail','적중  ·  '+goalName(hit)+'  ·  '+(delta>0?'+':'')+delta+' ms');
+        const played=hit.zone.whole ? {s:p?.s??null,f:p?.f??null,midi,pc:hit.point.pc} : hit.point;
+        record(played,true,0,'',hit.role,delta);
+        const name=hit.zone.whole && p ? pointName(p)+' · '+goalPitch(hit) : goalName(hit);
+        set('detail','적중  ·  '+name+'  ·  '+(delta>0?'+':'')+delta+' ms');
     }
     function expireTargets() {
         const now=audioCtx.currentTime-timed.cfg.lag;
         while(timed.queue.length && now>timed.queue[0].when+timed.queue[0].tolerance) {
             const a=timed.queue.shift();
             if (!a.done) {
-                record(a.point,false,0,'',a.role);
+                record(a.zone.whole?{s:null,f:null,midi:null,pc:a.point.pc}:a.point,false,0,'',a.role);
                 set('detail','놓친 목표  ·  '+goalName(a)+'  ·  '+a.role+'도');
             }
         }
@@ -734,6 +762,8 @@ window.CMTrainer = (() => {
     }
     function paintZone(zone,chord,hint,upcoming) {
         clearMarks();
+        const moving=mode()==='move';
+        const penta=scaleIntervals[currentScale.includes('Minor')?'Minor Pentatonic':'Major Pentatonic'];
         if (zone.anchor) {
             // 작은 화면에서도 한 대각선이 통째로 보이도록 필요한 프렛만 남긴다.
             for (let f=zone.lo;f<=zone.hi;f++) {
@@ -743,7 +773,7 @@ window.CMTrainer = (() => {
             for(const p of upcoming.zone.points) cellAt(p).dataset.tr='next';
         }
         for(const p of zone.points) {
-            cellAt(p).dataset.tr='zone';
+            if (!zone.whole) cellAt(p).dataset.tr='zone';
             if (hint==='off' || hint==='ring') continue;
             const k=chord.midi.findIndex(m=>m%12===p.pc);
             const scale=scalePitch(p.midi);
@@ -753,12 +783,13 @@ window.CMTrainer = (() => {
             const label=selectedViewOpt==='NOTE'?name:
                 selectedViewOpt==='INTERVAL'?(scale?.interval||name):role||name;
             const dot=mark(p,label,'tr-tone');
-            if (zone.anchor) {
-                dot.dataset.tint=p.pc===E.mod(tonic())?'tonic':'path';
+            if (zone.anchor || moving) {
+                const interval=E.mod(p.midi-tonic());
+                dot.dataset.tint=interval===0?'tonic':moving && penta[interval]?'penta':'path';
                 if (k>=0) dot.classList.add('tr-member');
             } else dot.dataset.tint=k>=0?tint(role):'scale';
         }
-        for(let f=zone.lo;f<=zone.hi;f++) fretboardEl.rows[0].cells[f+1].dataset.tr='label';
+        if (!zone.whole) for(let f=zone.lo;f<=zone.hi;f++) fretboardEl.rows[0].cells[f+1].dataset.tr='label';
     }
     const roleInKey=goal=>scaleIntervals[currentScale.includes('Minor')?'Minor Scale':'Major Scale']
         [E.mod(goal.point.midi-goal.tonic)];
@@ -766,20 +797,21 @@ window.CMTrainer = (() => {
         const {zone,step:{chord}}=a;
         const hint=val('hints');
         paintZone(zone,chord,hint,upcoming);
-        if (timed.visible!==zone) {
+        if (!zone.whole && timed.visible!==zone) {
             focusRange(zone.lo,zone.hi,true);
             timed.visible=zone;
         }
         timed.cues=[];
         if (!goals.length || hint==='off') return;
         const seen=new Set();
-        for (const goal of goals) {
-            const p=goal.point, td=cellAt(p);
+        // 같은 박의 모든 옥타브는 하나의 채점 항목과 같은 반주 시계를 공유한다.
+        for (const goal of goals) for (const p of goal.targets || [goal.point]) {
+            const td=cellAt(p);
             if (zone.anchor && (p.f<zone.lo || p.f>zone.hi)) {
                 // 모바일에서는 다음 운지의 목표 프렛만 별도 열로 미리 표시한다.
                 for (const row of fretboardEl.rows) row.cells[p.f+1].dataset.tr='cue';
             }
-            if (!seen.has(td)) {
+            if (!seen.has(td) && !(zone.whole && td.querySelector('.tr-dot'))) {
                 const base=td.querySelector('.tr-dot') || mark(p,'','tr-tone');
                 base.dataset.tint=zone.anchor ? (p.pc===E.mod(goal.tonic)?'tonic':'path') : tint(goal.role);
                 const name=musicSpelling(goal.chord.tones[goal.k]);
@@ -795,6 +827,7 @@ window.CMTrainer = (() => {
             td.append(ring);
             timed.cues.push({ring,n:goal.n,goal});
         }
+        if (zone.whole) return;
         const frets=goals.map(g=>g.point.f);
         focusRange(Math.min(...frets),Math.max(...frets));
     }
@@ -815,7 +848,7 @@ window.CMTrainer = (() => {
         const scaleRole=roleInKey(goal);
         let text='  →  '+(nextBar?'다음 마디 ':'')+chordLabel(goal.chord)+' '+(goal.n%4+1)+'박  ·  '+goalPitch(goal);
         text+=' (코드 '+goal.role+'도'+(selectedViewOpt==='INTERVAL' && scaleRole && scaleRole!==goal.role?' / 조성 '+scaleRole+'도':'')+')';
-        if (val('hints')!=='off') text+='  ·  '+pointName(goal.point);
+        if (!goal.zone.whole && val('hints')!=='off') text+='  ·  '+pointName(goal.point);
         return text;
     }
     function describe(n,a,pos) {
@@ -861,7 +894,7 @@ window.CMTrainer = (() => {
             drawZone(a,nextZone,goals);
             cache=key;
         }
-        if (a.zone.anchor && !t.fitted) {
+        if ((a.zone.anchor || a.zone.whole) && !t.fitted) {
             t.fitted=true;
             const bottom=wrapper.getBoundingClientRect().bottom;
             if (bottom>innerHeight) {

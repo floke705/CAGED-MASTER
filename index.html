@@ -1584,7 +1584,7 @@
             #practice .guide-row #foundation {max-width:none;}
         }
     </style>
-    <link rel="stylesheet" href="trainer.css?v=target-2">
+    <link rel="stylesheet" href="trainer.css?v=neck-3">
 </head>
 <body>
 
@@ -1876,14 +1876,10 @@
                 <option value="random">무작위</option><option value="octaves">옥타브 왕복</option>
                 <option value="custom">두 영역 교대</option><option value="forms">CAGED 폼</option>
             </select></label>
-            <label data-for="target">운지 <select id="tr-fixed">
-                <option value="diag5">대각선 5번줄</option><option value="diag6">대각선 6번줄</option>
-                <option value="fixed">프렛 직접 지정</option>
-            </select></label>
             <label data-for="move combo">간격 <select id="tr-bars">
                 <option value="1">1마디</option><option value="2" selected>2마디</option><option value="4">4마디</option>
             </select></label>
-            <label data-for="band" id="tr-range">프렛 <select id="tr-lo" aria-label="시작 프렛"></select>–<select id="tr-hi" aria-label="끝 프렛"></select></label>
+            <label data-for="move combo" id="tr-range">프렛 <select id="tr-lo" aria-label="시작 프렛"></select>–<select id="tr-hi" aria-label="끝 프렛"></select></label>
             <label id="tr-range2" hidden>두 번째 <select id="tr-lo2" aria-label="두 번째 시작 프렛"></select>–<select id="tr-hi2" aria-label="두 번째 끝 프렛"></select></label>
             <label data-for="target combo">목표 <select id="tr-tones">
                 <option value="1">근음</option><option value="3" selected>3도</option><option value="135">1·3·5도</option>
@@ -1905,7 +1901,7 @@
         </div>
         <div id="tr-path" hidden>
             <strong id="tr-key"></strong>
-            <span id="tr-tonic"></span><span id="tr-others">나머지 음</span>
+            <span id="tr-tonic"></span><span id="tr-penta" hidden>펜타토닉</span><span id="tr-others">나머지 음</span>
             <span id="tr-anchor-info"></span>
         </div>
         <div id="tr-stage" hidden>
@@ -6257,7 +6253,7 @@
         updateAndShow();
         openPracticeLink();
     </script>
-    <script src="trainer-engine.js?v=target-2"></script>
-    <script src="trainer.js?v=target-2"></script>
+    <script src="trainer-engine.js?v=neck-3"></script>
+    <script src="trainer.js?v=neck-3"></script>
 </body>
 </html>

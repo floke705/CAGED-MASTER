@@ -112,9 +112,10 @@ const TrainerEngine = (() => {
         }
     }
     function regions(cells, scale, cfg, forms=[]) {
+        // 05는 튜닝에 따른 전체 지판을 그대로 사용한다. 음계 밖의 코드톤도 포함한다.
+        if (cfg.mode==='target') return [{lo:0,hi:24,points:cells,whole:true,label:'전체 지판 · 0–24F'}];
         if (isDiagonal(cfg.move)) {
             const order=cfg.move==='diag5' ? [5,6] : [6,5];
-            if (cfg.mode==='target') order.pop();
             const zones=order.map(string=>diagonal(cells,scale,cfg,string));
             return zones.every(Boolean) ? zones : [];
         }
@@ -188,6 +189,7 @@ const TrainerEngine = (() => {
             const k = indexes[(order+i)%indexes.length];
             const points = zone.points.filter(p=>p.pc===mod(chord.midi[k]));
             if (!points.length) continue;
+            if (zone.whole) return {zone,point:points[0],targets:points,k,chord,role:chord.intervals[k]};
             const distance = p => Math.abs(p.f-middle)+Math.abs(p.s-2)*.75;
             points.sort((a,b)=>distance(a)-distance(b));
             const point = points[cfg.tones.length===1 ? 0 : (order>>>10)%Math.min(points.length,3)];
@@ -195,7 +197,14 @@ const TrainerEngine = (() => {
         }
         return {zone,rest:true,reason:'position'};
     }
-    return {board, deck, choose, review, regions, plan, loc, mod, natural, chromatic, isDiagonal, bridge,
+    function matches(goal,midi,cell) {
+        if (!goal.point) return false;
+        if (goal.zone.whole) return cell
+            ? goal.targets.some(p=>p.s===cell.s && p.f===cell.f)
+            : mod(midi)===goal.point.pc;
+        return cell ? loc(cell)===loc(goal.point) : midi===goal.point.midi;
+    }
+    return {board, deck, choose, review, regions, plan, matches, loc, mod, natural, chromatic, isDiagonal, bridge,
         leadBeats, cuePhase};
 })();
 if (typeof module !== 'undefined') module.exports = TrainerEngine;
