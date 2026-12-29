@@ -1584,7 +1584,7 @@
             #practice .guide-row #foundation {max-width:none;}
         }
     </style>
-    <link rel="stylesheet" href="trainer.css">
+    <link rel="stylesheet" href="trainer.css?v=diagonal-1">
 </head>
 <body>
 
@@ -1871,9 +1871,14 @@
             <label data-for="quiz"><input type="checkbox" id="tr-weak">취약 문제 우선</label>
             <label data-for="quiz"><input type="checkbox" id="tr-auto" checked>정답 시 자동 진행</label>
             <label data-for="move combo">이동 <select id="tr-move">
+                <option value="diag5">대각선 5 → 6번줄</option><option value="diag6">대각선 6 → 5번줄</option>
                 <option value="adjacent">인접 왕복</option><option value="linear">순차 이동</option>
                 <option value="random">무작위</option><option value="octaves">옥타브 왕복</option>
                 <option value="custom">두 영역 교대</option><option value="forms">CAGED 폼</option>
+            </select></label>
+            <label data-for="target">운지 <select id="tr-fixed">
+                <option value="diag5">대각선 5번줄</option><option value="diag6">대각선 6번줄</option>
+                <option value="fixed">프렛 직접 지정</option>
             </select></label>
             <label data-for="move combo">간격 <select id="tr-bars">
                 <option value="1">1마디</option><option value="2" selected>2마디</option><option value="4">4마디</option>
@@ -1897,6 +1902,11 @@
             <label id="tr-lead" hidden><input type="checkbox" id="tr-prep" checked>첫 박 준비 1마디</label>
             <label id="tr-delay" hidden>입력 지연 <input type="number" id="tr-latency" min="0" max="250" step="5" value="70">ms</label>
             <span id="tr-help"></span>
+        </div>
+        <div id="tr-path" hidden>
+            <strong id="tr-key"></strong>
+            <span id="tr-tonic"></span><span id="tr-others">나머지 음</span>
+            <span id="tr-anchor-info"></span>
         </div>
         <div id="tr-stage" hidden>
             <div id="tr-track" hidden></div>
@@ -6232,7 +6242,7 @@
         updateAndShow();
         openPracticeLink();
     </script>
-    <script src="trainer-engine.js"></script>
-    <script src="trainer.js"></script>
+    <script src="trainer-engine.js?v=diagonal-1"></script>
+    <script src="trainer.js?v=diagonal-1"></script>
 </body>
 </html>

@@ -84,3 +84,91 @@ test('No invented 3rd over sus chords. Split bars, altered chords and two target
     assert.equal(E.plan(cfg,zones,d,0,1).point.pc,6);
     assert.equal(E.plan(cfg,zones,d,0,2).point,undefined);
 });
+
+const full=Object.fromEntries(E.natural.map(n=>[n,true]));
+const minorFull={0:'1',2:'2',3:'♭3',5:'4',7:'5',8:'♭6',10:'♭7'};
+const minorPenta={0:'1',3:'♭3',5:'4',7:'5',10:'♭7'};
+const diag={...settings,move:'diag5',tonic:48};
+const byString=z=>Array.from({length:6},(_,s)=>z.points.filter(p=>p.s===s).map(p=>p.f));
+
+test('The C major paths exactly reproduce the two diagonal fingerings, including B-string compensation',()=>{
+    const cells=E.board(standard);
+    const [five,six]=E.regions(cells,full,diag);
+    assert.deepEqual(byString(five),[[7,8,10,12,13],[8,10],[4,5,7,9,10],[5,7],[2,3,5,7,8],[]]);
+    assert.deepEqual(byString(six),[[15,17],[12,13,15,17,18],[12,14],[9,10,12,14,15],[10,12],[7,8,10,12,13]]);
+    const [a,b]=E.regions(cells,scale,diag);
+    assert.deepEqual(byString(a),[[8,10,12],[8,10],[5,7,9],[5,7],[3,5,7],[]]);
+    assert.deepEqual(byString(b),[[15,17],[13,15,17],[12,14],[10,12,14],[10,12],[8,10,12]]);
+    assert.deepEqual(E.bridge(five,six,48).map(E.loc),['2-5','3-10']);
+    assert.deepEqual(E.bridge(five,six,57).map(E.loc),['3-7','4-12']);
+});
+
+test('Relative keys share coordinates for all 12 keys, both scales, and both starting strings',()=>{
+    const cells=E.board(standard);
+    for (let tonic=48;tonic<60;tonic++) for(const [major,minor] of [[full,minorFull],[scale,minorPenta]]) {
+        const zones=E.regions(cells,major,{...diag,tonic});
+        const relative=E.regions(cells,minor,{...diag,minor:true,tonic:tonic+9});
+        assert.deepEqual(zones,relative);
+        assert.deepEqual(zones.map(z=>z.points.length),major===full?[19,21]:[13,15]);
+        for(const z of zones) {
+            assert.equal(z.anchor.pc,E.mod(tonic));
+            assert.ok(z.anchor.f>=1 && z.anchor.f<=12 && z.lo>=0 && z.hi<=24);
+            assert.equal(new Set(z.points.map(p=>p.midi)).size,z.points.length);
+            for (const p of z.points) {
+                assert.ok(major[E.mod(p.midi-tonic)]);
+                assert.ok(minor[E.mod(p.midi-tonic-9)]);
+            }
+        }
+        for(const root of [tonic,tonic+9]) {
+            const [p,q]=E.bridge(zones[0],zones[1],root);
+            assert.deepEqual(E.bridge(zones[1],zones[0],root),[q,p]);
+            assert.equal(p.midi,q.midi);
+            assert.notEqual(p.s,q.s);
+            assert.equal(p.pc,E.mod(root));
+        }
+    }
+});
+
+test('04 and 06 alternate as configured, 05 stays put, chord targets only use exact diagonal coordinates',()=>{
+    for (const mode of ['move','target','combo']) for (const move of ['diag5','diag6']) {
+        for (const bars of [1,2,4]) for (const minor of [true,false]) {
+            const cfg={...diag,mode,move,bars,minor,tonic:minor?57:48,alternate:false};
+            const zones=E.regions(E.board(standard),minor?minorFull:full,cfg);
+            const first=move==='diag5'?5:6;
+            assert.equal(zones.length,mode==='target'?1:2);
+            for(let bar=0;bar<16;bar++) {
+                const a=E.plan(cfg,zones,step,bar,2);
+                const other=mode!=='target' && Math.floor(bar/bars)%2;
+                assert.equal(a.zone.anchor.s+1,other?11-first:first);
+                if (mode==='move') assert.ok(a.free && !a.point);
+                else {
+                    assert.ok(a.zone.points.includes(a.point));
+                    assert.equal(a.point.pc,0);
+                    assert.equal(a.role,'♭3');
+                }
+            }
+        }
+    }
+});
+
+test('Absent thirds and non-scale notes rest without adding a point or substituting a wrong degree',()=>{
+    const cfg={...diag,alternate:false,beats:'change'};
+    const cells=E.board(standard), zones=E.regions(cells,scale,cfg);
+    const play=intervals=>E.plan(cfg,zones,{beat:0,chord:{intervals,midi:[55,59,62]}},0,0);
+    assert.equal(play(['1','3','5']).reason,'position');
+    assert.equal(play(['1','4','5']).reason,'chord');
+    const e7={beat:0,chord:{intervals:['1','3','5','♭7'],midi:[52,56,59,62]}};
+    const am={...cfg,minor:true,tonic:57};
+    const naturalMinor=E.regions(cells,minorFull,am);
+    assert.equal(E.plan(am,naturalMinor,e7,0,0).reason,'position');
+    assert.equal(E.plan({...am,tones:'37'},naturalMinor,e7,0,0).point.pc,2);
+});
+
+test('Drop tuning uses actual frequencies, impossible tunings never silently switch to a rectangle',()=>{
+    const [five,six]=E.regions(E.board(dropD),full,diag);
+    assert.equal(five.anchor.f,3);
+    assert.equal(six.anchor.f,10);
+    assert.equal(six.anchor.midi,48);
+    assert.ok(six.points.every(p=>p.midi===dropD[p.s]+p.f && full[p.pc]));
+    assert.deepEqual(E.regions(E.board([71,68,55,50,45,24]),full,diag),[]);
+});

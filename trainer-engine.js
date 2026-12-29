@@ -72,7 +72,52 @@ const TrainerEngine = (() => {
             slow:Math.round(n ? slow*.65+ms*.35 : ms), due:now+delay*60000};
     }
 
+    const isDiagonal = move => move==='diag5' || move==='diag6';
+
+    // 장조 기준 두 줄 한 묶음. 7-1-2-3-4 / 5-6을 한 옥타브씩 반복한다.
+    // 실제 음높이로 찾으면 2번줄 보정과 드롭 튜닝도 함께 처리된다.
+    function diagonal(cells, scale, cfg, string) {
+        const major = mod(cfg.tonic + (cfg.minor ? 3 : 0));
+        const starts = cells.filter(p => p.s===string-1 && p.pc===major && p.f>0);
+        const rows = [[-1,0,2,4,5],[7,9]];
+        for (const anchor of starts) {
+            const points=[];
+            let complete=true;
+            for (let row=0; row<string; row++) {
+                const base=anchor.midi+12*Math.floor(row/2);
+                for (const offset of rows[row%2]) {
+                    const midi=base+offset;
+                    if (!scale[mod(midi-cfg.tonic)]) continue;
+                    const p=cells.find(c=>c.s===anchor.s-row && c.midi===midi);
+                    if (!p) { complete=false; break; }
+                    points.push(p);
+                }
+                if (!complete) break;
+            }
+            if (!complete || !points.length) continue;
+            const frets=points.map(p=>p.f);
+            return {anchor,points,lo:Math.min(...frets),hi:Math.max(...frets),
+                label:string+'번줄 '+anchor.f+'F'};
+        }
+    }
+    // 다음 운지로 이동할 때 옥타브가 바뀌지 않는 공통 으뜸음을 안내한다.
+    function bridge(from, to, tonic) {
+        const roots=from.points.filter(p=>p.pc===mod(tonic));
+        // 왕복 방향과 관계없이 같은 두 자리를 고른다.
+        const center=(from.anchor.s===4 ? from : to).anchor.midi+12;
+        roots.sort((a,b)=>Math.abs(a.midi-center)-Math.abs(b.midi-center));
+        for (const p of roots) {
+            const q=to.points.find(c=>c.midi===p.midi && c.s!==p.s);
+            if (q) return [p,q];
+        }
+    }
     function regions(cells, scale, cfg, forms=[]) {
+        if (isDiagonal(cfg.move)) {
+            const order=cfg.move==='diag5' ? [5,6] : [6,5];
+            if (cfg.mode==='target') order.pop();
+            const zones=order.map(string=>diagonal(cells,scale,cfg,string));
+            return zones.every(Boolean) ? zones : [];
+        }
         const range = (a,b) => cells.filter(p=>p.f>=a && p.f<=b);
         const box = (lo,hi) => ({lo,hi,points:range(lo,hi),label:lo+'–'+hi+'프렛'});
         const {move,lo,hi} = cfg;
@@ -123,7 +168,7 @@ const TrainerEngine = (() => {
         let indexes = chord.intervals.map((_,i)=>i).filter(i=>cfg.tones.includes(chord.intervals[i].at(-1)));
         if (cfg.tones==='all') indexes=chord.midi.map((_,i)=>i);
         // 실제로 없는 도수는 만들어 내지 않는다. 해당 박을 쉼으로 안내.
-        if (!indexes.length) return {zone,rest:true};
+        if (!indexes.length) return {zone,rest:true,reason:'chord'};
         const order = hash(cfg.seed,bar*4+beat);
         const middle = (zone.lo+zone.hi)/2;
         for(let i=0;i<indexes.length;i++) {
@@ -135,8 +180,8 @@ const TrainerEngine = (() => {
             const point = points[cfg.tones.length===1 ? 0 : (order>>>10)%Math.min(points.length,3)];
             return {zone,point,k,chord,role:chord.intervals[k]};
         }
-        return {zone,rest:true};
+        return {zone,rest:true,reason:'position'};
     }
-    return {board, deck, choose, review, regions, plan, loc, mod, natural, chromatic};
+    return {board, deck, choose, review, regions, plan, loc, mod, natural, chromatic, isDiagonal, bridge};
 })();
 if (typeof module !== 'undefined') module.exports = TrainerEngine;
