@@ -239,7 +239,10 @@ window.CMTrainer = (() => {
             if (val('hints')==='full') help+=' 얇은 테두리는 현재 코드톤입니다.';
             if (m!=='move') help+=' 선택한 음계 안에 목표음이 없으면 쉽니다.';
         }
-        if (!quiz() && m!=='move' && ui('alternate').checked) help+=' 첫 마디는 자유, 둘째 마디는 목표입니다.';
+        if (!quiz() && m!=='move') {
+            if (ui('alternate').checked) help+=' 첫 마디는 자유, 둘째 마디는 목표입니다.';
+            if (val('hints')!=='off') help+=' 과녁은 목표 2박 전에 돌기 시작합니다.';
+        }
         if (byMic()) help+=' 상단 기타 입력을 켜세요. 단음의 높이만 판정하므로 줄은 직접 확인하세요.'+
             (quiz()?' 음 사이를 끊어 주세요.':' 헤드폰을 사용하고 반복음은 소리를 끊어 주세요.');
         if (m==='notes' && val('direction')!=='find' && byMic()) help+=' 음이름 문제는 화면 보기로 답합니다.';
@@ -544,14 +547,14 @@ window.CMTrainer = (() => {
     });
 
 
-    function formRegions(cells) {
+    function formRegions(cells,root) {
         if (!supportsCagedForms()) return [];
         const family=currentScale.includes('Minor')?'Minor':'Major';
         const shapes=currentScale.includes('Pentatonic')?pentatonicShapes:diatonicShapes;
         const zones=[];
         for(const [name,anchor] of Object.entries(pentaRootOffsets[family])) {
             const shape=shapes[formToPentaShapeMap[family][name]];
-            const start=E.mod(tonic()-openStringMidi[anchor.s]-anchor.off);
+            const start=E.mod(root-openStringMidi[anchor.s]-anchor.off);
             const end=Math.max(...shape.frets.map(r=>r[1]));
             const lo=start;
             const points=cells.filter(p=>p.f>=lo+shape.frets[p.s][0] && p.f<=lo+shape.frets[p.s][1]);
@@ -566,13 +569,13 @@ window.CMTrainer = (() => {
             lag:byMic()?Math.min(250,Math.max(0,+val('latency')||0))/1000:0};
         return cfg;
     }
-    function zonesFor(cfg) {
-        cfg.tonic=tonic();
+    function zonesFor(cfg,chords=displayedChords) {
+        cfg.tonic=chords[0].midi[0];
         cfg.minor=currentScale.includes('Minor');
         const cells=E.board(openStringMidi);
-        const zones=E.regions(cells,scaleIntervals[currentScale],cfg,cfg.move==='forms'?formRegions(cells):[]);
+        const zones=E.regions(cells,scaleIntervals[currentScale],cfg,cfg.move==='forms'?formRegions(cells,cfg.tonic):[]);
         for (const z of zones) {
-            if (z.anchor) z.label+=' '+musicSpelling(scalePitch(z.anchor.midi).name)+' 기준';
+            if (z.anchor) z.label+=' '+musicSpelling(chords[cfg.minor?2:0].root)+' 기준';
         }
         return zones;
     }
@@ -626,11 +629,11 @@ window.CMTrainer = (() => {
         if (!active) start();
         const cfg=bandSettings();
         timed={cfg, zones:zonesFor(cfg), startBar:Math.floor(beat/4), floor:beat, pass:0, last:-Infinity,
-            queue:[], beat:null, ring:null, scale:currentScale, root:currentRoot};
+            queue:[], beat:null, cues:[], scale:currentScale, root:currentRoot};
         cache=null;
         if (E.isDiagonal(cfg.move)) showPath(timed.zones[0]);
         set('brief',ui('source').selectedOptions[0].text+'  ·  '+(mode()==='move'?'영역 이동':ui('beats').selectedOptions[0].text+' 공략'));
-        set('detail',manual()?'조준선이 오므라드는 박자에 맞춰 연주하세요.':'목표 박자에 지정된 '+(byMic()?'높이의 음을 연주하세요.':'위치를 누르세요.'));
+        set('detail',manual()?'과녁이 2박 동안 좁아집니다. 중심이 빨갛게 빛날 때 연주하세요.':'목표 박자에 지정된 '+(byMic()?'높이의 음을 연주하세요.':'위치를 누르세요.'));
         if(mode()==='move') set('detail',E.isDiagonal(cfg.move)?
             '으뜸음을 찾고 짧은 멜로디를 다음 대각선으로 연결하세요.':'밝은 영역을 따라 연주하고 다음 위치로 연결하세요.');
         else if(val('hints')==='off' && manual()) set('detail','문장과 반주를 따라 목표음에 도착하세요.');
@@ -639,6 +642,8 @@ window.CMTrainer = (() => {
         if(!timed) return;
         timed.pass+=stage.to-stage.from+1;
         timed.floor=stage.from*4;
+        for (const a of timed.queue) a.n+=timed.floor-clock.until;
+        timed.forecast=null;
         timed.last=-Infinity;
         cache=null;
     }
@@ -647,26 +652,42 @@ window.CMTrainer = (() => {
         timed.last=-Infinity;
         timed.floor=Math.max(clock.first,Math.ceil(pos-.001));
         timed.queue=[];
+        timed.forecast=null;
         cache=null;
     }
     function itemAt(n) {
-        const {cfg,zones,pass,startBar}=timed;
-        if (n<clock.first || (n>=clock.until && (!progression.repeat || autoChange()))) return null;
-        const b=chartBeat(n),step=stepAt(b);
+        if (n<clock.first || (n>=clock.until && !progression.repeat)) return null;
+        const {pass,startBar}=timed;
+        let {cfg,zones}=timed;
+        const b=chartBeat(n);
+        let step=stepAt(b);
         if (!step) return null;
+        // 반복 경계의 첫 목표도 2박 전부터 실제로 연주할 조와 운지로 예고한다.
+        const change=+el('key-step').value;
+        if (change && n>=clock.until) {
+            if (n>=clock.until+(stage.to-stage.from+1)*4) return null;
+            if (!timed.forecast) {
+                const {chords}=nextPassHarmony(change);
+                const next={...cfg};
+                timed.forecast={chords,cfg:next,zones:zonesFor(next,chords)};
+            }
+            ({cfg,zones}=timed.forecast);
+            if (!zones.length) return null;
+            step={...step,chord:resolveChord(step.code,timed.forecast.chords)};
+        }
         const bar=Math.max(0,Math.floor(n/4)+pass-startBar);
-        return {...E.plan(cfg,zones,step,bar,n%4), n, bar, step};
+        return {...E.plan(cfg,zones,step,bar,n%4), n, bar, step, tonic:cfg.tonic};
     }
     function queueNear(n) {
         const t=timed;
-        // 한 박 전부터 판정을 준비한다. 이번 박 및 그 앞뒤만 대상으로 한다.
+        // 시각 예고와 별개로 채점 허용 시간은 원래의 정박 전후로 유지한다.
         for (let i=Math.max(n,t.floor); i<=n+1; i++) {
             if (i<=t.last) continue;
             const a=itemAt(i);
             if (!a) continue;
             if (a.point && !manual()) {
                 const when=beatTime(i), tolerance=Math.min(.22,period()*.36);
-                if (when+tolerance+t.cfg.lag>=audioCtx.currentTime)
+                if (when+tolerance+t.cfg.lag>=audioCtx.currentTime && !t.queue.some(q=>Math.abs(q.when-when)<.001))
                     t.queue.push({...a,when,tolerance});
             }
             t.last=i;
@@ -739,7 +760,9 @@ window.CMTrainer = (() => {
         }
         for(let f=zone.lo;f<=zone.hi;f++) fretboardEl.rows[0].cells[f+1].dataset.tr='label';
     }
-    function drawZone(a,upcoming,goal) {
+    const roleInKey=goal=>scaleIntervals[currentScale.includes('Minor')?'Minor Scale':'Major Scale']
+        [E.mod(goal.point.midi-goal.tonic)];
+    function drawZone(a,upcoming,goals) {
         const {zone,step:{chord}}=a;
         const hint=val('hints');
         paintZone(zone,chord,hint,upcoming);
@@ -747,37 +770,71 @@ window.CMTrainer = (() => {
             focusRange(zone.lo,zone.hi,true);
             timed.visible=zone;
         }
-        timed.ring=null;
-        if (!goal?.point || hint==='off') return;
-        // 다음 대각선의 목표는 예고 문구와 박자표에서만 먼저 안내한다.
-        if (zone.anchor && goal.zone!==zone) return;
-        if (goal.zone===a.zone && a.zone.hi-a.zone.lo>5) focusRange(goal.point.f,goal.point.f);
-        const p=goal.point;
-        const td=cellAt(p);
-        const base=td.querySelector('.tr-dot') || mark(p,'','tr-tone');
-        base.dataset.tint=zone.anchor ? (p.pc===E.mod(tonic())?'tonic':'path') : tint(goal.role);
-        base.textContent=selectedViewOpt==='INTERVAL'?(scalePitch(p.midi)?.interval || musicSpelling(goal.chord.tones[goal.k])):
-            selectedViewOpt==='NOTE'?musicSpelling(goal.chord.tones[goal.k]):goal.role;
-        const ring=node('span',null,'tr-ring');
-        td.append(ring);
-        timed.ring=ring;
+        timed.cues=[];
+        if (!goals.length || hint==='off') return;
+        const seen=new Set();
+        for (const goal of goals) {
+            const p=goal.point, td=cellAt(p);
+            if (zone.anchor && (p.f<zone.lo || p.f>zone.hi)) {
+                // 모바일에서는 다음 운지의 목표 프렛만 별도 열로 미리 표시한다.
+                for (const row of fretboardEl.rows) row.cells[p.f+1].dataset.tr='cue';
+            }
+            if (!seen.has(td)) {
+                const base=td.querySelector('.tr-dot') || mark(p,'','tr-tone');
+                base.dataset.tint=zone.anchor ? (p.pc===E.mod(goal.tonic)?'tonic':'path') : tint(goal.role);
+                const name=musicSpelling(goal.chord.tones[goal.k]);
+                base.textContent=selectedViewOpt==='INTERVAL' ? roleInKey(goal)||name :
+                    selectedViewOpt==='NOTE'?name:goal.role;
+                seen.add(td);
+            }
+            const ring=node('span',null,'tr-ring');
+            ring.setAttribute('aria-hidden','true');
+            const dial=node('span',null,'tr-dial');
+            dial.append(node('i'),node('i'));
+            ring.append(dial);
+            td.append(ring);
+            timed.cues.push({ring,n:goal.n,goal});
+        }
+        const frets=goals.map(g=>g.point.f);
+        focusRange(Math.min(...frets),Math.max(...frets));
     }
-    function describe(n,a) {
+    function animateCues(cues,pos) {
+        for (const {ring,n} of cues) {
+            const phase=E.cuePhase(n-pos);
+            if (!phase) continue;
+            ring.style.setProperty('--angle',phase.rotation+'deg');
+            ring.style.setProperty('--zoom',phase.size);
+            ring.style.setProperty('--pulse',phase.pulse);
+            ring.classList.toggle('tr-land',phase.landed);
+        }
+    }
+    function waitingForCue(n) {
+        return timed?.cues.some(c=>c.n===n && !c.ring.classList.contains('tr-land'));
+    }
+    function goalText(goal,nextBar) {
+        const scaleRole=roleInKey(goal);
+        let text='  →  '+(nextBar?'다음 마디 ':'')+chordLabel(goal.chord)+' '+(goal.n%4+1)+'박  ·  '+goalPitch(goal);
+        text+=' (코드 '+goal.role+'도'+(selectedViewOpt==='INTERVAL' && scaleRole && scaleRole!==goal.role?' / 조성 '+scaleRole+'도':'')+')';
+        if (val('hints')!=='off') text+='  ·  '+pointName(goal.point);
+        return text;
+    }
+    function describe(n,a,pos) {
         const t=timed;
         const endBar=Math.floor(n/4)*4+4;
         const next=itemAt(endBar);
         const turn=a.bar%t.cfg.bars;
         const nextZone=t.zones.length<2?null:itemAt(endBar+(t.cfg.bars-turn-1)*4);
         const isCount=n<clock.first;
-        let goal=null;
+        const goals=[];
         if(mode()!=='move') {
-            for(let i=Math.max(n,clock.first); i<endBar+4; i++) {
-                const at=itemAt(i);
-                if (at?.point) {goal=at;break;}
-                if(at?.rest) break;
+            for(let i=Math.max(n,clock.first); i<=n+E.leadBeats; i++) {
+                if (!E.cuePhase(i-pos)) continue;
+                const at=i===n?a:itemAt(i);
+                if (at?.point) goals.push(at);
             }
         }
-        t.goal=goal;
+        const goal=goals[0];
+        t.landing=goal?.n===n;
         let prompt;
         if (isCount) prompt='준비  ·  '+(clock.first-n)+'박';
         else if (mode()==='move') prompt=nextZone?'자유 연주　·　'+(t.cfg.bars-turn)+'마디 후 이동':'자유 연주';
@@ -785,13 +842,8 @@ window.CMTrainer = (() => {
             a.zone.anchor?'쉼  ·  목표음이 선택한 음계 밖에 있습니다':'쉼  ·  이 영역에 목표음이 없습니다';
         else if (a.free) prompt='자유 연주';
         else prompt=goal?.n===n?'지금':'준비';
-        if (goal && !isCount) {
-            const scaleRole=scalePitch(goal.point.midi)?.interval;
-            const which=goal.n>=endBar?'다음 마디 ':'';
-            prompt += '  →  '+which+chordLabel(goal.chord)+' '+(goal.n%4+1)+'박  ·  '+goalPitch(goal);
-            prompt += ' (코드 '+goal.role+'도'+(selectedViewOpt==='INTERVAL' && scaleRole && scaleRole!==goal.role?' / 조성 '+scaleRole+'도':'')+')';
-            if (val('hints')!=='off') prompt+='  ·  '+pointName(goal.point);
-        } else if (!a.free && !a.rest && !isCount && !goal) prompt='자유 연주';
+        if (goal) prompt+=goalText(goal,!isCount && goal.n>=endBar);
+        else if (!a.free && !a.rest && !isCount) prompt='자유 연주';
         set('counter',a.zone.label);
         set('prompt',prompt);
         if (nextZone) set('brief',(nextZone.zone.lo<a.zone.lo?'← ':'→ ')+'다음 '+nextZone.zone.label);
@@ -804,9 +856,9 @@ window.CMTrainer = (() => {
         }
         writeTrack(isCount?clock.first:n);
         if(isCount) t.cursor=null;
-        const key=[a.zone.label,a.step.index,goal?.n,nextZone?.zone.label,isCount].join('/');
+        const key=[a.zone.label,a.step.index,goals.map(g=>g.n).join(','),nextZone?.zone.label,isCount].join('/');
         if(cache!==key) {
-            drawZone(a,nextZone,goal);
+            drawZone(a,nextZone,goals);
             cache=key;
         }
         if (a.zone.anchor && !t.fitted) {
@@ -822,25 +874,31 @@ window.CMTrainer = (() => {
         const t=timed;
         if (!t) return;
 
-        const n=Math.floor(pos+.00001);
+        const n=Math.floor(pos);
+        if (n>=clock.until && autoChange()) {
+            if (clock.pending) {
+                const arrival=t.cues.find(c=>c.n===clock.until);
+                if (arrival) set('prompt','지금'+goalText(arrival.goal,false));
+                animateCues(t.cues,pos);
+            }
+            return;
+        }
         expireTargets();
         const a=itemAt(Math.max(clock.first,n));
         if (!a) return;
         queueNear(n);
-        if(t.beat!==n || cache===null) {
+        // 점등이 끝나는 프레임에 '지금' 안내와 운지 표시를 함께 갱신한다.
+        if(t.beat!==n || cache===null || (t.landing && !E.cuePhase(n-pos))) {
             t.beat=n;
-            describe(n,a);
+            describe(n,a,pos);
         }
         if (t.cursor) t.cursor.style.setProperty('--phase',String(Math.min(1,Math.max(0,pos-n))));
-        if (t.ring) {
-            const left=t.goal.n-pos;
-            t.ring.style.setProperty('--shrink',1+Math.min(1,Math.max(0,left))*.4);
-            t.ring.classList.toggle('tr-land',left<=0 && left>-.42);
-        }
+        animateCues(t.cues,pos);
     }
     function redraw() {
         if(!timed) return preview();
         if(timed.cfg.tonic!==tonic() || timed.scale!==currentScale || timed.root!==currentRoot) {
+            timed.forecast=null;
             timed.zones=zonesFor(timed.cfg);
             if (E.isDiagonal(timed.cfg.move)) {
                 if (!timed.zones.length) {
@@ -867,7 +925,16 @@ window.CMTrainer = (() => {
     });
     window.addEventListener('pagehide',()=>{if(active) stop();});
     toggle.hidden=false;
-    const leadIn=()=>on() && !quiz() && !active && !ui('lead').hidden && ui('prep').checked;
-    return {begin,ready,leadIn,tick,redraw,advance,resync,finish,disconnect,heard:midi=>input(midi),
+    // 첫 목표가 곡의 1·2박인 경우에도 필요한 만큼 앞에 준비 박을 붙인다.
+    function leadIn(beat) {
+        if (!on() || quiz() || mode()==='move' || ui('alternate').checked) return 0;
+        if (!active && !ui('lead').hidden && ui('prep').checked) return 4;
+        const beats=val('beats');
+        for (let i=0;i<E.leadBeats;i++) {
+            if (beats==='change' || beats.includes(String((beat+i)%4+1))) return E.leadBeats-i;
+        }
+        return 0;
+    }
+    return {begin,ready,leadIn,tick,waitingForCue,redraw,advance,resync,finish,disconnect,heard:midi=>input(midi),
         retune:()=>{if(active) stop();},blocksPlay:()=>on()&&quiz()};
 })();

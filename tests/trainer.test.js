@@ -8,6 +8,30 @@ const base={mode:'notes',level:2,direction:'mix',span:'0-11',anchor:'both'};
 const settings={mode:'combo',lo:1,hi:15,tonic:0,move:'adjacent',seed:873,bars:2,alternate:true,beats:'3',tones:'3'};
 const chord={intervals:['1','♭3','5','♭7'],midi:[57,60,64,67]};
 const step={beat:0,chord};
+test('The cue moves for both beats and only lights up on the target',()=>{
+    assert.equal(E.leadBeats,2);
+    assert.equal(E.cuePhase(2.001),null);
+    assert.deepEqual(E.cuePhase(2),{rotation:0,size:1.52,landed:false,pulse:0});
+    assert.deepEqual(E.cuePhase(1),{rotation:45,size:1.26,landed:false,pulse:0});
+    assert.equal(E.cuePhase(.00001).landed,false);
+    assert.deepEqual(E.cuePhase(0),{rotation:90,size:1,landed:true,pulse:0});
+    assert.deepEqual(E.cuePhase(-.225),{rotation:90,size:1,landed:true,pulse:.5});
+    assert.equal(E.cuePhase(-.45),null);
+});
+test('The dial follows elapsed beats at different tempos even when frames are skipped',()=>{
+    for (const bpm of [60,90,120,180,240]) {
+        const seconds=60/bpm;
+        let previous=E.cuePhase(2);
+        for(const frame of [.125,.7,1.1,1.9,2]) {
+            const elapsed=frame*seconds;
+            const now=E.cuePhase(2-elapsed/seconds);
+            assert.ok(now.rotation>previous.rotation && now.size<previous.size);
+            assert.ok(Math.abs(now.rotation-45*frame)<1e-7);
+            assert.equal(now.landed,frame===2);
+            previous=now;
+        }
+    }
+});
 test('Each question has exactly one answer per requested string in each range',()=>{
     for(const tuning of [standard,dropD]) for(const span of ['0-11','1-12','12-23','13-24']) {
         for(const level of [1,2,3,4,5,6]) {

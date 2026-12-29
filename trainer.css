@@ -89,12 +89,35 @@
 .tr-live #fretboard .tr-origin {background:#ffcb6d;}
 .tr-live #fretboard .tr-ask,.tr-live #fretboard .tr-correct {background:#77ebcc;box-shadow:0 0 0 4px #77ebcc30;}
 .tr-live #fretboard .tr-wrong {background:#ff8c90;}
-.tr-ring {width:37px;height:37px;border:2px solid #fff;z-index:20;
-    box-shadow:0 0 0 1px #000b,0 0 9px #d9fff86b;transform:translate(-50%,-50%) scale(var(--shrink,1));}
-.tr-ring::before,.tr-ring::after {content:""; position:absolute; width:2px;height:6px;background:#fff;
-    border-radius:3px;top:-5px;box-shadow:0 37px #fff;}
-.tr-ring::after {transform:rotate(90deg);transform-origin:center 21.5px;}
-.tr-ring.tr-land {border-color:#81ffdb;box-shadow:0 0 0 3px #79efcb80,0 0 15px #45f9c9;}
+/* 원의 회전과 수축은 반주 시계의 남은 박 수로만 계산한다. */
+.tr-ring {width:33px;height:33px;z-index:20;--aim:#ff595e;--angle:0deg;--zoom:1;--pulse:0;}
+.tr-dial,.tr-dial i,.tr-ring.tr-land::after {
+    position:absolute;inset:0;border-radius:50%;box-sizing:border-box;
+}
+.tr-dial {
+    border:2px solid var(--aim);color:var(--aim);
+    box-shadow:0 0 0 1px #260912bb,0 0 8px #ff383844;
+    transform:rotate(var(--angle)) scale(var(--zoom));
+}
+.tr-dial i:nth-child(2) {transform:rotate(90deg);}
+.tr-dial i::before,.tr-dial i::after {
+    content:"";position:absolute;left:50%;transform:translateX(-50%);
+    width:2px;height:6px;background:currentColor;border-radius:1px;box-shadow:0 0 1px #420909;
+}
+.tr-dial i::before {top:-4px;}
+.tr-dial i::after {bottom:-4px;}
+.tr-dial i:first-child::before {background:#fff;width:3px;}
+.tr-ring.tr-land .tr-dial {border-color:white;box-shadow:0 0 8px 3px #ff3434cc;}
+.tr-land .tr-dial i {display:none;}
+.tr-ring.tr-land::after {
+    content:"";inset:-2px;border:2px solid #ff686d;opacity:calc(1 - var(--pulse));
+    transform:scale(calc(1 + var(--pulse) * .75));
+}
+.tr-ring.tr-land:has(~.tr-ring)::after {display:none;}
+.tr-live #fretboard td:has(.tr-land) .tr-dot {
+    background:radial-gradient(circle at 32% 20%,#ff7d77,#df2132 50%,#a30418);
+    color:#fff;box-shadow:none;text-shadow:0 1px 2px #620814;
+}
 #tr-history {width:min(760px,96vw); margin:auto; padding:18px;max-height:90vh;}
 #tr-history::backdrop {background:#070a0dcc;}
 #tr-history h2 {font-size:1.18rem;margin:0 auto 0 0;}
@@ -122,9 +145,7 @@
     #tr-config {gap:7px 12px;}
     #tr-counter,#tr-score {font-size:.85rem;}
     :is(.tr-live,.tr-diagonal) #fretboard .tr-dot {width:25px;height:25px;font-size:.76rem;}
-    .tr-ring {width:31px;height:31px;}
-    .tr-ring::before,.tr-ring::after {box-shadow:0 31px #fff;}
-    .tr-ring::after {transform-origin:center 18.5px;}
+    .tr-ring {width:29px;height:29px;}
 }
 @media (max-width:650px) {
     #trainer :is(button,select) {font-size:.76rem;padding-inline:6px;}
@@ -154,7 +175,8 @@
     .app-bar .app-actions {gap:3px;}
 }
 @media (prefers-reduced-motion:reduce) {
-    .tr-ring {transform:translate(-50%,-50%);}
+    .tr-dial {transform:none;}
+    .tr-ring.tr-land::after {display:none;}
 }
 
 @media(max-width:1000px) {
@@ -176,7 +198,7 @@
     .tr-live.tr-quiz #fretboard td[data-f] {height:43px;border-right-width:2px;}
     #tr-extra {gap:4px;}
     #tr-prompt {white-space:normal;}
-    .tr-band.tr-live #tr-prompt {font-size:.89rem;}
+    .tr-band.tr-live #tr-prompt {font-size:.89rem;min-height:2.8em;align-content:center;}
     .tr-live #tr-brief {font-size:.75rem;}
 }
 @media(max-width:375px) {
@@ -213,14 +235,22 @@
 .tr-diagonal #fretboard .muted-string .string-name {text-decoration:none;color:#bdc3c7!important;}
 .tr-diagonal #fretboard .tr-dot {--tr-fill:var(--tr-note);background:var(--tr-fill);color:#142d38;}
 .tr-diagonal #fretboard .tr-dot[data-tint=tonic] {--tr-fill:var(--tr-tonic);}
-.tr-diagonal #fretboard .tr-dot.tr-member {font-weight:800;box-shadow:0 0 0 2px #101417,0 0 0 3px var(--tr-fill);}
+.tr-diagonal #fretboard .tr-dot.tr-member {font-weight:800;box-shadow:inset 0 0 0 1.5px #fff;}
 /* 같은 음높이의 다른 줄까지 번지던 일반 지판의 입력 표시를 훈련 중에는 운지 안으로 한정한다. */
 .tr-diagonal #fretboard .input-dot,.tr-diagonal #fretboard td[data-playing]::after {display:none!important;}
 .tr-diagonal #fretboard td:is([data-playing],:has(.input-dot)) .tr-dot {
     outline:2px solid #fff;outline-offset:1px;filter:brightness(1.12);
 }
 .tr-diagonal #fretboard tr:is(:nth-child(2),:last-child) td[data-tr=zone] {box-shadow:none;}
-.tr-diagonal #fretboard td[data-tr=zone] {background:#35434c!important;}
+.tr-diagonal #fretboard td[data-f] {background:#22272c!important;transition:none;}
+.tr-diagonal #fretboard td[data-f] .string-line {opacity:.68!important;}
+.tr-diagonal #fretboard .fret-marker {display:none;}
+.tr-diagonal #fretboard th[data-inlay]::before {
+    content:"";position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
+    width:4px;height:4px;border-radius:50%;background:#84929e;
+}
+.tr-diagonal #fretboard th[data-inlay=double]::before {margin-left:-4px;box-shadow:8px 0 #84929e;}
+.tr-diagonal #fretboard th[data-tr=cue] {color:#ff9797;}
 @media(max-width:800px) {
     .tr-diagonal .table-wrapper table#fretboard {min-width:0;width:100%;table-layout:fixed;}
     .tr-diagonal #fretboard tr>:not(:first-child):not([data-tr]) {display:none;}
@@ -231,15 +261,14 @@
     .tr-diagonal .table-wrapper #fretboard th:nth-child(2)::after {content:'0';font-size:.8rem;}
     .tr-diagonal #tr-path {font-size:.78rem;gap:3px 10px;}
     .tr-diagonal .table-wrapper {overflow:clip;overflow-clip-margin:6px;}
+    .tr-diagonal #fretboard [data-tr=cue] {border-inline:1px dashed #ff8787!important;}
 }
 @media(max-width:480px) {
     .tr-diagonal .table-wrapper #fretboard tr>:first-child {width:44px;font-size:.6rem;}
     .tr-diagonal #fretboard .tr-dot {width:clamp(17px,5.3vw,24px);height:clamp(17px,5.3vw,24px);font-size:clamp(.59rem,3vw,.74rem);}
-    .tr-diagonal #fretboard .tr-dot.tr-member {box-shadow:0 0 0 1px #16191c,0 0 0 2px var(--tr-fill);}
-    .tr-diagonal #fretboard .tr-ring {width:26px;height:26px;}
-    .tr-diagonal .tr-ring::before,.tr-diagonal .tr-ring::after {box-shadow:0 26px #fff;}
-    .tr-diagonal .tr-ring::after {transform-origin:center 16px;}
-}
-@media(max-width:480px) and (prefers-reduced-motion:no-preference) {
-    .tr-diagonal #fretboard .tr-ring {transform:translate(-50%,-50%) scale(min(var(--shrink,1),1.12));}
+    .tr-diagonal #fretboard .tr-ring {width:clamp(20px,6.2vw,27px);height:clamp(20px,6.2vw,27px);}
+    .tr-diagonal .tr-dial {border-width:1.5px;}
+    .tr-diagonal .tr-dial i::before,.tr-diagonal .tr-dial i::after {height:4px;}
+    .tr-diagonal .tr-dial i::before {top:-3px;}
+    .tr-diagonal .tr-dial i::after {bottom:-3px;}
 }

@@ -158,6 +158,19 @@ const TrainerEngine = (() => {
         return mod(turn,size);
     }
 
+    // 시계 단위는 반주의 박. 프레임 수, BPM, 브라우저 타이머 속도와 무관하다.
+    const leadBeats=2;
+    function cuePhase(left) {
+        if (left>leadBeats || left<=-.45) return null;
+        const progress=1-Math.max(0,left)/leadBeats;
+        return {
+            rotation:90*progress,
+            size:1+.52*(1-progress),
+            landed:left<=0,
+            pulse:Math.max(0,-left)/.45
+        };
+    }
+
     // 코드가 한 마디에 여럿이면 해당 박자에 실제로 울리는 코드만 참조한다.
     function plan(cfg, zones, step, bar, beat) {
         const zone = zones[regionIndex(Math.floor(bar/cfg.bars),zones.length,cfg.move,cfg.seed)];
@@ -182,6 +195,7 @@ const TrainerEngine = (() => {
         }
         return {zone,rest:true,reason:'position'};
     }
-    return {board, deck, choose, review, regions, plan, loc, mod, natural, chromatic, isDiagonal, bridge};
+    return {board, deck, choose, review, regions, plan, loc, mod, natural, chromatic, isDiagonal, bridge,
+        leadBeats, cuePhase};
 })();
 if (typeof module !== 'undefined') module.exports = TrainerEngine;
