@@ -221,7 +221,8 @@
 @media (prefers-reduced-motion:reduce) {#tr-track .tr-now::after {display:none;}}
 
 /* 대각선은 반주 코드가 바뀌어도 조의 으뜸음만 주황색으로 유지한다. */
-.tr-diagonal,.tr-band {--tr-tonic:#ffa161;--tr-note:#bfdde9;--tr-penta:#98d5ed;}
+.tr-diagonal,.tr-band {--tr-tonic:#ffa161;--tr-note:#bfdde9;}
+.tr-position {--tr-penta:#73e38c;--tr-note:#aaa9a4;}
 #tr-path {display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;
     color:#d5dfe4;margin-top:8px;line-height:1.45;}
 #tr-key {color:#fff;}
@@ -231,6 +232,24 @@
 #tr-penta::before {background:var(--tr-penta);}
 #tr-anchor-info {color:var(--tr-mint);}
 #tr-anchor-info:empty {display:none;}
+#tr-positions {display:flex;align-items:center;gap:5px;margin-left:auto;}
+.tr-position-title {font-weight:600;color:#c3c9ce;margin-right:4px;}
+#trainer #tr-positions .tr-position-item {
+    box-sizing:border-box;display:grid;place-items:center;min-height:30px;padding:4px 10px;
+    font-size:.8rem;font-weight:650;white-space:nowrap;border:1px solid #464e52;
+    border-radius:6px;color:#cdd2d4;background:#292f33;
+}
+#trainer #tr-positions :is([aria-pressed=true],[aria-current=step]) {
+    color:#132919;background:var(--tr-penta);border-color:var(--tr-penta);
+}
+@media(max-width:920px) {
+    #tr-positions {width:100%;margin:4px 0 0;}
+    #trainer #tr-positions .tr-position-item {flex:1;padding:4px 2px;font-size:.76rem;}
+}
+@media(max-width:480px) {
+    .tr-position-title {display:none;}
+    #trainer #tr-positions .tr-position-item {font-size:clamp(.64rem,3vw,.76rem);}
+}
 :is(.tr-diagonal,.tr-whole) #practice :is(.coach-row,.guide-options label,#peek) {display:none!important;}
 :is(.tr-diagonal,.tr-whole) #practice #foundation {display:block!important;}
 .tr-diagonal #fretboard .muted-string .string-name {text-decoration:none;color:#bdc3c7!important;}

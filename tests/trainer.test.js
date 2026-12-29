@@ -153,10 +153,60 @@ test('Relative keys share coordinates for all 12 keys, both scales, and both sta
     }
 });
 
-test('04 and 06 alternate as configured, combo goals retain exact diagonal coordinates',()=>{
-    for (const mode of ['move','combo']) for (const move of ['diag5','diag6']) {
+const moving={...diag,mode:'move',move:'diagonal'};
+test('04 C major includes the high C at 5/15 with only the out-of-range F omitted',()=>{
+    const cells=E.board(standard);
+    const zones=E.regions(cells,full,moving);
+    assert.deepEqual(zones.map(z=>E.loc(z.anchor)),['4-3','5-8','4-15']);
+    assert.deepEqual(zones.map(z=>[z.lo,z.hi,z.points.length]),[[2,13,19],[7,18,21],[14,24,18]]);
+    assert.deepEqual(byString(zones[2]),[[19,20,22,24],[20,22],[16,17,19,21,22],[17,19],[14,15,17,19,20],[]]);
+    const penta=E.regions(cells,scale,moving);
+    assert.deepEqual(byString(penta[2]),byString(penta[0]).map(row=>row.map(f=>f+12)));
+    for (const bars of [1,2,4]) {
+        for (const [i,order] of [[0,[0,1,2,1,0]],[1,[1,2,1,0,1]],[2,[2,1,0,1,2]]]) {
+            const cfg={...moving,bars,startAnchor:E.loc(zones[i].anchor)};
+            for(let b=0;b<order.length*bars;b++) {
+                const a=E.plan(cfg,zones,step,b,2);
+                assert.equal(a.zone,zones[order[Math.floor(b/bars)]]);
+                assert.ok(a.free && !a.point);
+            }
+        }
+    }
+});
+
+test('04 can traverse at least three positions per key, including relative minor and both pentatonics',()=>{
+    const cells=E.board(standard);
+    for(let tonic=48;tonic<60;tonic++) {
+        const cfg={...moving,tonic};
+        const expected=E.regions(cells,full,cfg).map(z=>z.anchor.f);
+        assert.ok(expected.length>=3);
+        assert.deepEqual(expected,[...new Set(expected)].sort((a,b)=>a-b));
+        for (const [major,minor] of [[full,minorFull],[scale,minorPenta]]) {
+            const zones=E.regions(cells,major,cfg);
+            assert.deepEqual(zones,E.regions(cells,minor,{...cfg,minor:true,tonic:tonic+9}));
+            assert.deepEqual(zones.map(z=>z.anchor.f),expected);
+            for (const [i,z] of zones.entries()) {
+                assert.ok(z.lo>=0 && z.hi<=24 && z.points.includes(z.anchor));
+                assert.ok(z.points.every(p=>major[E.mod(p.midi-tonic)]));
+                for (const offset of [...Object.keys(major).map(Number),12])
+                    assert.ok(z.points.some(p=>p.midi===z.anchor.midi+offset));
+                if (!i) continue;
+                for(const root of [tonic,tonic+9]) {
+                    const [p,q]=E.bridge(zones[i-1],z,root);
+                    assert.ok(p.midi===q.midi && p.s!==q.s && p.pc===E.mod(root));
+                }
+            }
+        }
+    }
+    const drop=E.regions(E.board(dropD),full,moving);
+    assert.deepEqual(drop.map(z=>z.anchor.f),[3,10,15]);
+    assert.ok(drop.every(z=>z.points.every(p=>p.midi===dropD[p.s]+p.f && p.f<=24)));
+});
+
+test('06 keeps its two full shapes and exact chord target coordinates',()=>{
+    for (const move of ['diag5','diag6']) {
         for (const bars of [1,2,4]) for (const minor of [true,false]) {
-            const cfg={...diag,mode,move,bars,minor,tonic:minor?57:48,alternate:false};
+            const cfg={...diag,move,bars,minor,tonic:minor?57:48,alternate:false};
             const zones=E.regions(E.board(standard),minor?minorFull:full,cfg);
             const first=move==='diag5'?5:6;
             assert.equal(zones.length,2);
@@ -164,15 +214,12 @@ test('04 and 06 alternate as configured, combo goals retain exact diagonal coord
                 const a=E.plan(cfg,zones,step,bar,2);
                 const other=Math.floor(bar/bars)%2;
                 assert.equal(a.zone.anchor.s+1,other?11-first:first);
-                if (mode==='move') assert.ok(a.free && !a.point);
-                else {
-                    assert.ok(a.zone.points.includes(a.point));
-                    assert.equal(a.point.pc,0);
-                    assert.equal(a.role,'♭3');
-                    assert.ok(E.matches(a,a.point.midi,a.point));
-                    assert.ok(!E.matches(a,a.point.midi+12));
-                    assert.ok(!E.matches(a,a.point.midi,{s:(a.point.s+1)%6,f:a.point.f}));
-                }
+                assert.ok(a.zone.points.includes(a.point));
+                assert.equal(a.point.pc,0);
+                assert.equal(a.role,'♭3');
+                assert.ok(E.matches(a,a.point.midi,a.point));
+                assert.ok(!E.matches(a,a.point.midi+12));
+                assert.ok(!E.matches(a,a.point.midi,{s:(a.point.s+1)%6,f:a.point.f}));
             }
         }
     }

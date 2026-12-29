@@ -204,7 +204,8 @@ window.CMTrainer = (() => {
         combo:'지정된 영역에서 즉흥연주하며 표시된 박자에 목표음을 짚으세요. 다음 영역과 음을 미리 안내합니다.'
     };
     // 05에 들어갈 때만 음이름을 기본으로 선택하고, 나갈 때 이전 표시 방식을 복원한다.
-    let previousView=null;
+    let previousView=null, startAnchor=null;
+    const movementByMode={move:'diagonal',combo:'diag5'};
     function targetView(enter) {
         if (enter===(previousView!==null)) return;
         const view=enter?'NOTE':previousView;
@@ -213,6 +214,15 @@ window.CMTrainer = (() => {
     }
     function configure() {
         const m=mode();
+        if (lastMode!==m) {
+            if (Object.hasOwn(movementByMode,lastMode)) movementByMode[lastMode]=val('move');
+            if (Object.hasOwn(movementByMode,m)) {
+                for (const o of ui('move').options) {
+                    if (E.isDiagonal(o.value)) o.hidden=(m==='move')!==(o.value==='diagonal');
+                }
+                ui('move').value=movementByMode[m];
+            }
+        }
         targetView(m==='target');
         if(lastMode!==m) {
             if (labels[lastMode]) levelMemory[lastMode]=val('level');
@@ -243,7 +253,7 @@ window.CMTrainer = (() => {
         let help=descriptions[m];
         if (diagonal()) {
             help={
-                move:'두 대각선을 번갈아 연주하세요. 같은 멜로디를 다음 위치에서 이어 보세요.',
+                move:'시작 위치를 선택하세요. 선택한 마디 수마다 옆 포지션으로 이동하고 끝에서 되돌아옵니다.',
                 combo:'대각선을 옮기며 지정된 박자에 현재 코드의 목표음을 짚으세요.'
             }[m];
             if (val('hints')==='full') help+=' 얇은 테두리는 현재 코드톤입니다.';
@@ -262,6 +272,7 @@ window.CMTrainer = (() => {
         set('go','시작');
         document.body.classList.toggle('tr-quiz',quiz());
         document.body.classList.toggle('tr-band',!quiz());
+        document.body.classList.toggle('tr-position',m==='move');
         ui('stage').hidden=true;
         notice();
         preview();
@@ -280,7 +291,7 @@ window.CMTrainer = (() => {
         panel.hidden=true;
         targetView(false);
         toggle.setAttribute('aria-expanded','false');
-        document.body.classList.remove('tr-quiz','tr-band');
+        document.body.classList.remove('tr-quiz','tr-band','tr-position');
         toggle.focus({preventScroll:true});
     }
     toggle.onclick=()=>on()?close():open();
@@ -577,7 +588,7 @@ window.CMTrainer = (() => {
     function bandSettings() {
         const cfg={mode:mode(),beats:val('beats'),tones:val('tones'),alternate:ui('alternate').checked,
             lo:+val('lo'),hi:+val('hi'),lo2:+val('lo2'),hi2:+val('hi2'),bars:+val('bars'),
-            move:movement(),seed:Math.floor(Math.random()*1e8),
+            move:movement(),startAnchor,seed:Math.floor(Math.random()*1e8),
             lag:byMic()?Math.min(250,Math.max(0,+val('latency')||0))/1000:0};
         return cfg;
     }
@@ -591,13 +602,37 @@ window.CMTrainer = (() => {
         }
         return zones;
     }
-    const noPath='현재 튜닝으로는 이 대각선 전체를 0~24프렛에 놓을 수 없습니다. 다른 운지나 튜닝을 선택하세요.';
+    const noPath='현재 튜닝에서 이동할 대각선이 부족합니다. 다른 운지나 튜닝을 선택하세요.';
     function clearPath() {
         document.body.classList.remove('tr-diagonal','tr-whole');
         ui('path').hidden=true;
         clearMarks();
     }
-    function showPath(zone) {
+    function showPositions(zones,zone) {
+        const group=ui('positions');
+        group.hidden=mode()!=='move';
+        group.replaceChildren();
+        if (group.hidden) return;
+        const title=active?'현재 위치':'시작 위치';
+        group.setAttribute('aria-label',title);
+        group.append(node('span',title,'tr-position-title'));
+        for (const z of zones) {
+            const item=node(active?'span':'button',(z.anchor.s+1)+'번줄 '+z.anchor.f+'F','tr-position-item');
+            item.dataset.anchor=E.loc(z.anchor);
+            if (active) item.setAttribute('aria-current',z===zone?'step':'false');
+            else {
+                item.type='button';
+                item.setAttribute('aria-pressed',String(z===zone));
+                item.onclick=()=>{
+                    startAnchor=E.loc(z.anchor);
+                    preview();
+                    group.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+                };
+            }
+            group.append(item);
+        }
+    }
+    function showPath(zones,zone) {
         document.body.classList.add('tr-diagonal');
         ui('path').hidden=false;
         const minor=currentScale.includes('Minor'), name=musicSpelling(currentRoot);
@@ -607,6 +642,7 @@ window.CMTrainer = (() => {
         ui('penta').hidden=mode()!=='move';
         ui('others').hidden=mode()==='move' && currentScale.includes('Pentatonic');
         set('anchor-info',minor ? major+' 메이저와 같은 운지' : '');
+        showPositions(zones,zone);
     }
     function preview() {
         if (!on() || active || !ui('stage').hidden) return;
@@ -620,14 +656,15 @@ window.CMTrainer = (() => {
         }
         document.body.classList.remove('tr-whole');
         if (!diagonal()) return clearPath();
-        const [zone]=zonesFor(bandSettings());
-        if (!zone) {
+        const cfg=bandSettings(), zones=zonesFor(cfg);
+        if (!zones.length) {
             clearPath();
             set('brief',noPath);
             return;
         }
-        showPath(zone);
-        set('brief','시작 위치  ·  '+zone.label);
+        const zone=E.positionAt(cfg,zones,0);
+        showPath(zones,zone);
+        set('brief',mode()==='move'?zones.length+'개 포지션 왕복  ·  '+zone.label:'시작 위치  ·  '+zone.label);
         paintZone(zone,currentHarmony(),'full');
         focusRange(zone.lo,zone.hi,true);
     }
@@ -656,7 +693,7 @@ window.CMTrainer = (() => {
             queue:[], beat:null, cues:[], scale:currentScale, root:currentRoot};
         cache=null;
         if (cfg.mode==='target') document.body.classList.add('tr-whole');
-        if (E.isDiagonal(cfg.move)) showPath(timed.zones[0]);
+        if (E.isDiagonal(cfg.move)) showPath(timed.zones,E.positionAt(cfg,timed.zones,0));
         set('brief',ui('source').selectedOptions[0].text+'  ·  '+(mode()==='move'?'영역 이동':ui('beats').selectedOptions[0].text+' 공략'));
         set('detail',manual()?'과녁이 2박 동안 좁아집니다. 중심이 빨갛게 빛날 때 연주하세요.':'목표 박자에 지정된 '+(byMic()?'높이의 음을 연주하세요.':'위치를 누르세요.'));
         if(mode()==='move') set('detail',E.isDiagonal(cfg.move)?
@@ -878,6 +915,10 @@ window.CMTrainer = (() => {
         if (goal) prompt+=goalText(goal,!isCount && goal.n>=endBar);
         else if (!a.free && !a.rest && !isCount) prompt='자유 연주';
         set('counter',a.zone.label);
+        if (mode()==='move' && a.zone.anchor && t.visible!==a.zone) {
+            for (const item of ui('positions').querySelectorAll('[data-anchor]'))
+                item.setAttribute('aria-current',item.dataset.anchor===E.loc(a.zone.anchor)?'step':'false');
+        }
         set('prompt',prompt);
         if (nextZone) set('brief',(nextZone.zone.lo<a.zone.lo?'← ':'→ ')+'다음 '+nextZone.zone.label);
         else if (!next && !progression.repeat) set('brief','마지막 마디');
@@ -939,7 +980,7 @@ window.CMTrainer = (() => {
                     notice(noPath);
                     return;
                 }
-                showPath(timed.zones[0]);
+                showPath(timed.zones,E.positionAt(timed.cfg,timed.zones,0));
                 // 음계 변경 전에 준비했던 다음 박의 위치로 오채점하지 않는다.
                 const beat=Math.floor(position());
                 timed.queue=timed.queue.filter(a=>a.n<=beat);

@@ -72,33 +72,40 @@ const TrainerEngine = (() => {
             slow:Math.round(n ? slow*.65+ms*.35 : ms), due:now+delay*60000};
     }
 
-    const isDiagonal = move => move==='diag5' || move==='diag6';
+    const isDiagonal = move => move==='diagonal' || move==='diag5' || move==='diag6';
 
     // 장조 기준 두 줄 한 묶음. 7-1-2-3-4 / 5-6을 한 옥타브씩 반복한다.
     // 실제 음높이로 찾으면 2번줄 보정과 드롭 튜닝도 함께 처리된다.
-    function diagonal(cells, scale, cfg, string) {
+    function diagonals(cells, scale, cfg, string) {
         const major = mod(cfg.tonic + (cfg.minor ? 3 : 0));
-        const starts = cells.filter(p => p.s===string-1 && p.pc===major && p.f>0);
+        const moving = cfg.mode==='move';
+        const starts = cells.filter(p => p.s===string-1 && p.pc===major && (moving || p.f>0));
         const rows = [[-1,0,2,4,5],[7,9]];
+        const zones=[];
         for (const anchor of starts) {
             const points=[];
-            let complete=true;
-            for (let row=0; row<string; row++) {
+            let usable=true;
+            for (let row=0; row<string && usable; row++) {
                 const base=anchor.midi+12*Math.floor(row/2);
                 for (const offset of rows[row%2]) {
                     const midi=base+offset;
-                    if (!scale[mod(midi-cfg.tonic)]) continue;
+                    const selected=scale[mod(midi-cfg.tonic)];
+                    // 04는 첫 한 옥타브가 온전히 들어가는 위치를 공통으로 사용한다.
+                    // 펜타토닉을 켜도 자리가 바뀌지 않게 장조 기준 1~8도로 검사한다.
+                    const core=moving && midi>=anchor.midi && midi<=anchor.midi+12;
+                    if (!selected && !core) continue;
                     const p=cells.find(c=>c.s===anchor.s-row && c.midi===midi);
-                    if (!p) { complete=false; break; }
-                    points.push(p);
+                    if (!p && (core || !moving)) { usable=false; break; }
+                    if (p && selected) points.push(p);
                 }
-                if (!complete) break;
             }
-            if (!complete || !points.length) continue;
+            if (!usable || !points.length) continue;
             const frets=points.map(p=>p.f);
-            return {anchor,points,lo:Math.min(...frets),hi:Math.max(...frets),
-                label:string+'번줄 '+anchor.f+'F'};
+            zones.push({anchor,points,lo:Math.min(...frets),hi:Math.max(...frets),
+                label:string+'번줄 '+anchor.f+'F'});
+            if (!moving) break; // 06은 기존의 두 완전한 대각선만 사용한다.
         }
+        return zones;
     }
     // 다음 운지로 이동할 때 옥타브가 바뀌지 않는 공통 으뜸음을 안내한다.
     function bridge(from, to, tonic) {
@@ -116,8 +123,9 @@ const TrainerEngine = (() => {
         if (cfg.mode==='target') return [{lo:0,hi:24,points:cells,whole:true,label:'전체 지판 · 0–24F'}];
         if (isDiagonal(cfg.move)) {
             const order=cfg.move==='diag5' ? [5,6] : [6,5];
-            const zones=order.map(string=>diagonal(cells,scale,cfg,string));
-            return zones.every(Boolean) ? zones : [];
+            const zones=order.flatMap(string=>diagonals(cells,scale,cfg,string));
+            if (zones.length<2) return [];
+            return cfg.mode==='move' ? zones.sort((a,b)=>a.anchor.f-b.anchor.f) : zones;
         }
         const range = (a,b) => cells.filter(p=>p.f>=a && p.f<=b);
         const box = (lo,hi) => ({lo,hi,points:range(lo,hi),label:lo+'–'+hi+'프렛'});
@@ -172,9 +180,18 @@ const TrainerEngine = (() => {
         };
     }
 
+    function positionAt(cfg,zones,bar) {
+        const turn=Math.floor(bar/cfg.bars);
+        if (cfg.mode==='move' && isDiagonal(cfg.move)) {
+            const start=cfg.startAnchor ? zones.findIndex(z=>loc(z.anchor)===cfg.startAnchor) : 0;
+            return zones[regionIndex(turn+Math.max(0,start),zones.length,'adjacent')];
+        }
+        return zones[regionIndex(turn,zones.length,cfg.move,cfg.seed)];
+    }
+
     // 코드가 한 마디에 여럿이면 해당 박자에 실제로 울리는 코드만 참조한다.
     function plan(cfg, zones, step, bar, beat) {
-        const zone = zones[regionIndex(Math.floor(bar/cfg.bars),zones.length,cfg.move,cfg.seed)];
+        const zone = positionAt(cfg,zones,bar);
         const free = cfg.mode==='move' || (cfg.alternate && bar%2===0);
         const due = cfg.beats==='change' ? beat===step.beat : cfg.beats.includes(String(beat+1));
         if (free || !due) return {zone,free};
@@ -204,7 +221,7 @@ const TrainerEngine = (() => {
             : mod(midi)===goal.point.pc;
         return cell ? loc(cell)===loc(goal.point) : midi===goal.point.midi;
     }
-    return {board, deck, choose, review, regions, plan, matches, loc, mod, natural, chromatic, isDiagonal, bridge,
+    return {board, deck, choose, review, regions, plan, positionAt, matches, loc, mod, natural, chromatic, isDiagonal, bridge,
         leadBeats, cuePhase};
 })();
 if (typeof module !== 'undefined') module.exports = TrainerEngine;

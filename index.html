@@ -1584,7 +1584,7 @@
             #practice .guide-row #foundation {max-width:none;}
         }
     </style>
-    <link rel="stylesheet" href="trainer.css?v=neck-3">
+    <link rel="stylesheet" href="trainer.css?v=move-4">
 </head>
 <body>
 
@@ -1871,6 +1871,7 @@
             <label data-for="quiz"><input type="checkbox" id="tr-weak">취약 문제 우선</label>
             <label data-for="quiz"><input type="checkbox" id="tr-auto" checked>정답 시 자동 진행</label>
             <label data-for="move combo">이동 <select id="tr-move">
+                <option value="diagonal" hidden>대각선 왕복</option>
                 <option value="diag5">대각선 5 → 6번줄</option><option value="diag6">대각선 6 → 5번줄</option>
                 <option value="adjacent">인접 왕복</option><option value="linear">순차 이동</option>
                 <option value="random">무작위</option><option value="octaves">옥타브 왕복</option>
@@ -1903,6 +1904,7 @@
             <strong id="tr-key"></strong>
             <span id="tr-tonic"></span><span id="tr-penta" hidden>펜타토닉</span><span id="tr-others">나머지 음</span>
             <span id="tr-anchor-info"></span>
+            <div id="tr-positions" hidden role="group" aria-label="대각선 시작 위치"></div>
         </div>
         <div id="tr-stage" hidden>
             <div id="tr-track" hidden></div>
@@ -6253,7 +6255,7 @@
         updateAndShow();
         openPracticeLink();
     </script>
-    <script src="trainer-engine.js?v=neck-3"></script>
-    <script src="trainer.js?v=neck-3"></script>
+    <script src="trainer-engine.js?v=move-4"></script>
+    <script src="trainer.js?v=move-4"></script>
 </body>
 </html>
